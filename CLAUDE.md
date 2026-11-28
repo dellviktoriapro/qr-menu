@@ -383,3 +383,7 @@ Livebc47941 / Pages46148104814 success. Server functions installed, cron job1 ac
 20261128131638 applied: test-only print queue works with production switches OFF; polling skips real jobs while routes disabled. User test restriction enforced. Final live state push enabled+cron active, test subscription removed, bridges0/routes0; physical print unverified. LAN regression and raster pass.
 
 Finalfc697f6 / Pages46148949759 success. Live enable status survives polling; test desktop subscription disabled afterward (SQL0). Push+cronenabled. Printer dialog verified with both production switchesoff, no routes/bridge paired, no physical output. Remaining: Mina self-registration/adminapproval; phone opt-in+lockscreen test; cafeLAN computer/printertarget routing for physical connection. Cleanup done.
+
+
+### 28.11.2026 — password recovery form
+Existing-account recovery links now open a dedicated new-password state inside the login form with confirmation. Recovery blocks both login and direct admin boot until Auth updateUser succeeds; ordinary login/invitations unchanged. No passwords are entered by the agent or logged. VM regression covers mismatch, network retry, cleared fields and original account identity. Local tests/build pass. Recovery email dispatch is handled separately for the user-authorized address.

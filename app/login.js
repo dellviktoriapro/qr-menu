@@ -6,7 +6,11 @@ const authStorageKey='sb-vppgtrbewgqigfinknex-auth-token';
 try{if(!localStorage.getItem(authStorageKey)){const previous=sessionStorage.getItem(authStorageKey);if(previous){localStorage.setItem(authStorageKey,previous);sessionStorage.removeItem(authStorageKey)}}}catch{}
 const client=window.createRestaurantClient('https://vppgtrbewgqigfinknex.supabase.co','sb_publishable_02aoSyGU3H5SXUbsqwzeow_TyaxYKtq',{auth:{persistSession:true,storage:localStorage,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
-let signup=false,busy=false,lastAuthUser=undefined;
+let signup=false,busy=false,lastAuthUser=undefined,recoverySession=null;
+const authFragment=new URLSearchParams(location.hash.slice(1));
+let recovering=authFragment.get('type')==='recovery'||sessionStorage.getItem('rp-password-recovery')==='1';
+if(recovering)sessionStorage.setItem('rp-password-recovery','1');
+window.passwordRecovery={active:()=>recovering};
 const staffLogin=()=>/^[a-f0-9-]{36}$/.test(new URLSearchParams(location.hash.slice(1)).get('staffLogin')||'');
 const phoneNumber=value=>String(value||'').replace(/[ ()-]/g,'');
 function passwordVisible(show){$('password').type=show?'text':'password';$('password-toggle').setAttribute('aria-pressed',String(show));$('password-toggle').setAttribute('aria-label',show?'Скрыть пароль':'Показать пароль')}
@@ -36,6 +40,17 @@ function errorText(error){
  return 'Не удалось выполнить действие. '+s;
 }
 function authenticated(session){
+ if(recovering){
+  recoverySession=session;
+  document.body?.classList.remove('app-booting');
+  $('auth').hidden=false;$('mode').hidden=true;$('logout').hidden=true;
+  $('email').hidden=true;$('email').required=false;document.querySelector('label[for=email]')?.setAttribute('hidden','');
+  $('password').autocomplete='new-password';$('password-confirm').hidden=false;$('password-confirm').required=true;$('password-confirm-label').hidden=false;
+  $('heading').textContent='Новый пароль';$('intro').textContent='Задайте новый пароль для существующего аккаунта. Номер телефона и права доступа сохранятся.';
+  $('submit').textContent='Сохранить новый пароль';$('submit').disabled=!session;
+  message(session?'Введите новый пароль дважды — не менее 10 символов.':'Проверяем ссылку восстановления…');
+  return;
+ }
  if(window.staffInvite?.active()){document.body?.classList.remove('app-booting');window.staffInvite.onSession(session);return}
  const identity=session?.user.id||null;if(identity===lastAuthUser)return;lastAuthUser=identity;
  setTimeout(()=>window.adminUiStart?.(session),0);
@@ -59,6 +74,19 @@ $('auth').addEventListener('submit',async e=>{
  e.preventDefault();if(busy||!e.target.reportValidity())return;
  lock(true);message('Соединяемся с сервером…');
  try{
+  if(recovering){
+   if(!recoverySession)throw Error('Ссылка не подтверждена. Откройте ссылку из письма ещё раз.');
+   const password=$('password').value;
+   if(password.length<10)throw Error('Пароль должен содержать не менее 10 символов.');
+   if(password!==$('password-confirm').value)throw Error('Пароли не совпадают. Введите одинаковый пароль в оба поля.');
+   const result=await client.auth.updateUser({password});if(result.error)throw result.error;
+   $('password').value='';$('password-confirm').value='';passwordVisible(false);
+   $('password-confirm').hidden=true;$('password-confirm').required=false;$('password-confirm-label').hidden=true;
+   sessionStorage.removeItem('rp-password-recovery');recovering=false;lastAuthUser=undefined;
+   history.replaceState(null,'',location.pathname+location.search);
+   authenticated(recoverySession);message('Новый пароль сохранён. Загружаем ваш кабинет…');
+   return;
+  }
   const identity=$('email').value.trim(),password=$('password').value;
   if(window.staffInvite?.active()){await window.staffInvite.submit({email:identity,password});$('password').value='';passwordVisible(false);return}
   if(signup&&window.manualOwner?.mode()){await window.manualOwner.register(identity,password);$('password').value='';passwordVisible(false);return}
@@ -72,14 +100,14 @@ $('auth').addEventListener('submit',async e=>{
  }catch(error){message(errorText(error),true)}finally{lock(false)}
 });
 $('logout').addEventListener('click',async()=>{lock(true);try{await window.orderPush?.disableAll().catch(()=>{});const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;authenticated(null);message('Вы вышли из аккаунта.')}catch(e){message(errorText(e),true)}finally{lock(false)}});
-client.auth.onAuthStateChange((_event,session)=>authenticated(session));
+client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){recovering=true;sessionStorage.setItem('rp-password-recovery','1')}authenticated(session)});
 client.auth.getSession().then(({data,error})=>{if(error)message(errorText(error),true);else authenticated(data.session)}).catch(e=>message(errorText(e),true));
-window.staffInvite?.init();
-if(staffLogin()){
+if(!recovering)window.staffInvite?.init();
+if(!recovering&&staffLogin()){
  const id=new URLSearchParams(location.hash.slice(1)).get('staffLogin');
  sessionStorage.removeItem('staff_invite_token');sessionStorage.removeItem('staff_invite_request');
  $('email').value='staff.'+id+'@accounts.invalid';$('email').hidden=true;$('email').required=false;
  document.querySelector('label[for=email]')?.setAttribute('hidden','');
  $('heading').textContent='Вход сотрудника';$('intro').textContent='Введите пароль. После входа используйте свой номер телефона.';
 }
-showIdentity();
+if(!recovering)showIdentity();
