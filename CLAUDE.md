@@ -387,3 +387,7 @@ Finalfc697f6 / Pages46148949759 success. Live enable status survives polling; te
 
 ### 28.11.2026 — password recovery form
 Existing-account recovery links now open a dedicated new-password state inside the login form with confirmation. Recovery blocks both login and direct admin boot until Auth updateUser succeeds; ordinary login/invitations unchanged. No passwords are entered by the agent or logged. VM regression covers mismatch, network retry, cleared fields and original account identity. Local tests/build pass. Recovery email dispatch is handled separately for the user-authorized address.
+
+
+### 29.11.2026 — notification permission compatibility
+Push settings reduced to Notifications + On/Off; no explanation paragraph or test button. Permission request supports callback and Promise APIs, skips request when already granted, distinguishes default from denied, handles synchronous rejection inside try. Regression reproduced callback failure and now passes. Physical Yandex Android permission state remains unverified; do not claim phone delivery fixed solely from local tests.
