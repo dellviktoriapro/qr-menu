@@ -494,3 +494,7 @@ Existing-account recovery links now open a dedicated new-password state inside t
 
 ### 29.11.2026 — notification permission compatibility
 Push settings reduced to Notifications + On/Off; no explanation paragraph or test button. Permission request supports callback and Promise APIs, skips request when already granted, distinguishes default from denied, handles synchronous rejection inside try. Regression reproduced callback failure and now passes. Physical Yandex Android permission state remains unverified; do not claim phone delivery fixed solely from local tests.
+
+
+### 29.11.2026 — inline online ordering
+Public SunSea menu online button now activates quantity controls in the existing illustrated catalog, opens selection explanation, then becomes My order. Dialog basket supports quantities, line comments, required international phone and idempotent rp_web_submit online channel without table. Existing table/test QR routes untouched. Read-only live catalog and local browser selection/basket verified; no real order submitted.
