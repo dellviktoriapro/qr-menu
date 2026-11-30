@@ -395,3 +395,7 @@ Push settings reduced to Notifications + On/Off; no explanation paragraph or tes
 
 ### 29.11.2026 — inline online ordering
 Public SunSea menu online button now activates quantity controls in the existing illustrated catalog, opens selection explanation, then becomes My order. Dialog basket supports quantities, line comments, required international phone and idempotent rp_web_submit online channel without table. Existing table/test QR routes untouched. Read-only live catalog and local browser selection/basket verified; no real order submitted.
+
+
+### 30.11.2026 — lighter staff backgrounds
+Staff builder now encodes the three original mist PNG backgrounds as content-hashed WebP quality85 at unchanged1672x941 resolution. Source originals retained; only generated predecessors removed. Each delivered background is15.6–17.7KB instead of1.61–1.65MB (about99% smaller). Local browser verified all three in wide/narrow previews and login; decode/dimensions/mean RGB error<1.1 checks pass, login and push UI regression tests pass. No auth/order/API/cache behavior changed. This reduces asset transfer, not a measured claim about total phone startup time. User reports notifications now enabled. Printer screenshots confirm kitchen192.168.1.220 and hall192.168.1.200,80mm; cafe computer still unknown.

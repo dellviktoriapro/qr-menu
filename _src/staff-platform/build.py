@@ -19,7 +19,27 @@ shutil.copytree(here.parent/'app-design/fonts',out/'fonts',dirs_exist_ok=True)
 
 shutil.copyfile(here.parent/'app-theme/platform-shell.css',out/'platform-shell.css')
 shutil.copyfile(here/'design-finish.css',out/'design-finish.css')
-shutil.copytree(here/'assets',out/'assets',dirs_exist_ok=True)
+# Keep original artwork in source; ship compact, content-addressed backgrounds.
+from PIL import Image
+from io import BytesIO
+(out/'assets').mkdir(exist_ok=True)
+finish=(here/'design-finish.css').read_text(encoding='utf-8')
+for asset in (here/'assets').iterdir():
+    if asset.name.endswith('-mist.png'):
+        encoded=BytesIO()
+        with Image.open(asset) as picture:
+            picture.save(encoded,format='WEBP',quality=85,method=6)
+        data=encoded.getvalue()
+        name=asset.stem+'-'+hashlib.sha256(data).hexdigest()[:12]+'.webp'
+        (out/'assets'/name).write_bytes(data)
+        finish=finish.replace('assets/'+asset.name,'assets/'+name)
+        # Remove only generated predecessors, never source artwork.
+        for old in (out/'assets').glob(asset.stem+'*'):
+            if old.name!=name and old.suffix in ('.png','.webp'):
+                old.unlink()
+    elif asset.is_file():
+        shutil.copyfile(asset,out/'assets'/asset.name)
+(out/'design-finish.css').write_text(finish,encoding='utf-8')
 shutil.copyfile(here.parent/'app-theme/platform-chrome.js',out/'platform-chrome.js')
 
 # Owner report is compiled from original app renderers, not independently redesigned.
