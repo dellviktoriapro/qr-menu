@@ -1,0 +1,12 @@
+{
+  "appId": "io.github.dellviktoriapro.restaurant",
+  "appName": "Restaurant Platform",
+  "webDir": "www",
+  "backgroundColor": "#12251d",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}
