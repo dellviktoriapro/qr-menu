@@ -521,3 +521,15 @@ body.admin-mode {background:#14231E!important;color:#F4E8D8!important}
   #admin-root .admin-header{backdrop-filter:none}
   body>main:has(#auth){padding:26px;backdrop-filter:blur(14px)}
 }
+
+@media(max-width:760px){
+ #admin-root .admin-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;position:relative}
+ #admin-root .admin-header>div:first-of-type{flex:1 1 160px;min-width:0}
+ #admin-root .admin-header>.admin-actions{display:flex;flex:1 1 100%;width:100%;min-width:0;flex-wrap:wrap;gap:8px}
+ #admin-root .admin-header>.admin-actions button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+ #admin-root .admin-summary{grid-template-columns:minmax(0,1fr)}
+ #admin-root .admin-summary article{min-width:0;gap:12px;flex-wrap:wrap}
+ #admin-root .admin-summary strong{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ #admin-root .cafe-card,#admin-root .admin-bar,#admin-root .admin-bar>div{min-width:0;max-width:100%}
+ #admin-root .admin-bar select{max-width:100%}
+}

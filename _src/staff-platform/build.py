@@ -98,9 +98,11 @@ categories={row['id']:row['n'] for row in runpy.run_path(str(here.parent/'sunsea
 shutil.copyfile(here/'web-order-entry.js',here.parents[1]/'sun-sea/web-order-entry.js')
 public_menu=here.parents[1]/'sun-sea/index.html'
 html=public_menu.read_text(encoding='utf-8')
-entry='<script src="web-order-entry.js"></script>'
-if entry not in html:
-    public_menu.write_text(html.replace('</body>',entry+'</body>'),encoding='utf-8')
+entry_hash=hashlib.sha256((here/'web-order-entry.js').read_bytes()).hexdigest()[:12]
+entry=f'<script src="web-order-entry.js?v={entry_hash}"></script>'
+pattern=r'<script src="web-order-entry\.js(?:\?[^"]*)?"></script>'
+html=re.sub(pattern,'',html)
+public_menu.write_text(html.replace('</body>',entry+'</body>'),encoding='utf-8')
 
 # Source-only bridge bundle: no pairing tokens or local configuration.
 import zipfile
