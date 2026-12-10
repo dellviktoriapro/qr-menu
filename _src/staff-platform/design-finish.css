@@ -508,8 +508,10 @@ body.admin-mode {background:#14231E!important;color:#F4E8D8!important}
 #operations-root .original-flow .order-station-head strong {font-size:13px;color:var(--design-ink)}
 #operations-root .original-flow .order-station-state {
   padding:4px 9px;border-radius:7px;border:1px solid var(--scene-line);
-  color:var(--design-ink);font-size:11px;font-weight:700;
+  color:var(--design-ink);font-size:13px;font-weight:800;
 }
+#operations-root .original-flow .order-station.is-cooking .order-station-state {background:#f2cf8e;color:#35240c;border-color:#f2cf8e}
+#operations-root .original-flow .order-station.is-served .order-station-state {background:#b9ddbd;color:#14321c;border-color:#b9ddbd}
 #operations-root .original-flow .order-station.is-ready .order-station-state {
   background:var(--scene-action-gradient);color:var(--design-signalInk);border-color:transparent;
 }

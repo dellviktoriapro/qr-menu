@@ -85,6 +85,9 @@
 .original-flow .hall-table.is-occupied{background:linear-gradient(135deg,var(--design-signal),color-mix(in srgb,var(--design-signal) 76%,var(--op-raised)))!important;border:3px solid var(--design-signal)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--design-signal) 22%,transparent),0 8px 20px #0003!important}
 .original-flow .hall-table.is-occupied .hall-table-main,.original-flow .hall-table.is-occupied .hall-table-main span,.original-flow .hall-table.is-occupied .hall-table-main small{color:var(--design-signalInk,#152235)!important;font-weight:750}
 .original-flow .hall-table.is-occupied .hall-table-main small::before{content:'● ';font-size:10px}
+.original-flow .bill-history-range{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}
+.original-flow .bill-history-range label{display:grid;gap:4px;min-width:140px;flex:1}
+.original-flow .bill-history-range input{min-width:0;width:100%;box-sizing:border-box}
 .incoming-note-line{padding:14px 0;border-top:1px solid var(--op-line)}
 .incoming-note-tags,.incoming-wishes{display:flex;gap:8px;flex-wrap:wrap}
 #operation-dialog .incoming-note-tags button{width:auto;min-height:36px;font-size:13px;padding:6px 10px;margin:0}

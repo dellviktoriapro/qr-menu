@@ -1,7 +1,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.119.0';
 import webpush from 'npm:web-push@3.6.7';
 
-const titles:Record<string,string>={new:'Новый заказ',online:'Новый онлайн заказ',overdue:'Заказ не приняли',test:'Тест уведомлений — НЕ ЗАКАЗ'};
+const titles:Record<string,string>={new:'Новый заказ',online:'Новый онлайн заказ',overdue:'Заказ не приняли',ready:'Заказ готов',test:'Тест уведомлений — НЕ ЗАКАЗ'};
 const endpointAllowed=(s:string)=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&/^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)$/.test(u.hostname)}catch{return false}};
 const cors={'Access-Control-Allow-Origin':'https://dellviktoriapro.github.io','Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST, OPTIONS'};
 Deno.serve(async req=>{
@@ -27,7 +27,7 @@ Deno.serve(async req=>{
   for(let at=0;at<jobs.length;at+=6)await Promise.all(jobs.slice(at,at+6).map(async(j:any)=>{
    let status=400;
    if(endpointAllowed(j.endpoint)&&titles[j.kind])try{
-    const payload=JSON.stringify({title:titles[j.kind],body:j.kind==='test'?'Проверка уведомлений. Ничего принимать не нужно.':j.kind==='overdue'?'Прошло 3 минуты. Откройте новые заказы.':'Откройте приложение, чтобы принять заказ.',tag:'order-'+j.event_id,cafe_id:j.cafe_id});
+    const payload=JSON.stringify({title:titles[j.kind],body:j.kind==='test'?'Проверка уведомлений. Ничего принимать не нужно.':j.kind==='overdue'?'Прошло 3 минуты. Откройте новые заказы.':j.kind==='ready'?'Откройте приложение, чтобы посмотреть заказ.':'Откройте приложение, чтобы принять заказ.',tag:'order-'+j.event_id,cafe_id:j.cafe_id});
     const details=webpush.generateRequestDetails({endpoint:j.endpoint,keys:j.keys},payload,{TTL:300,urgency:'high',vapidDetails:{subject:'https://dellviktoriapro.github.io/qr-menu/',publicKey:cfg.public_key,privateKey:cfg.private_key}});
     const response=await fetch(details.endpoint,{method:'POST',headers:details.headers,body:details.body,signal:AbortSignal.timeout(10000)});status=response.status;await response.body?.cancel();
    }catch{status=503}
