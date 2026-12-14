@@ -6,7 +6,7 @@ const source = fs.readFileSync(__dirname + '/flow-ui.js', 'utf8');
 const pick = name => source.split('\n').find(line => line.startsWith(`function ${name}(`));
 const grouped = source.slice(source.indexOf('orderLines=(o,opts={})=>'), source.indexOf('// Authoritative commands'));
 const context = {
-  options: {onServe(){}},snapshot:{me:{role:'waiter'}},
+  options: {onServe(){}},snapshot:{me:{role:'waiter'}},directService:true,
   ST: {lang: 'ru'},
   M: {food: {st: 'k', p: 95000}, drink: {st: 'b', p: 35000}},
   t: key => ({kKitchen: 'Кухня', kBar: 'Бар'})[key],
@@ -34,5 +34,8 @@ assert.doesNotMatch(context.actions(order), /data-scope="kitchen"/);
 context.ST.me='me';
 assert.match(context.lines(order),/data-waiter-serve="order-1" data-station="kitchen"/);
 assert.match(context.lines(order),/data-waiter-serve="order-1" data-station="bar"/);assert.match(context.lines(order),/Вынес/);assert.doesNotMatch(context.lines(order),/Кухня: готово|Бар: готово/);
+context.directService=false;
+assert.doesNotMatch(context.lines(order),/data-waiter-serve="order-1" data-station="kitchen"/,'other cafes wait for kitchen readiness');
+assert.match(context.lines(order),/data-waiter-serve="order-1" data-station="bar"/,'ready bar remains available');
 context.ST.me='other';assert.doesNotMatch(context.lines(order),/data-waiter-serve/);
 console.log('PASS ready bar items are separated from cooking kitchen items');
