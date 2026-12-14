@@ -535,3 +535,35 @@ body.admin-mode {background:#14231E!important;color:#F4E8D8!important}
  #admin-root .cafe-card,#admin-root .admin-bar,#admin-root .admin-bar>div{min-width:0;max-width:100%}
  #admin-root .admin-bar select{max-width:100%}
 }
+/* Dedicated admin screens and compact, readable controls on narrow phones. */
+#admin-root [hidden]{display:none!important}
+#admin-cafes-view,#admin-stats-view{min-width:0}
+#admin-cafes-view>div:first-child,#admin-stats-view>div:first-of-type{max-width:420px;margin:20px 0}
+#admin-cafes-view input,#admin-stats-view select{width:100%;box-sizing:border-box}
+#admin-stats-view h2{margin:24px 0 12px;font-size:21px}
+#admin-stats-cafes{display:grid;gap:12px}
+#admin-stats-cafes h2{margin-bottom:0}
+#admin-stats-cafes .cafe-stat-card{min-width:0;padding:18px;border:1px solid var(--scene-line,var(--line));border-radius:16px;background:var(--scene-panel,var(--panel))}
+#admin-stats-cafes h3{margin:0;font-size:17px}
+#admin-root .cafe-settings{width:48px;min-width:48px;padding:8px;font-size:22px;line-height:1}
+#admin-root .admin-header,#admin-root .admin-actions,#admin-root .cafe-card{min-width:0}
+body.admin-mode #admin-dialog{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;overflow-wrap:anywhere}
+#admin-root .cafe-links + p.muted{display:none}
+@media(max-width:760px){
+ #admin-root .admin-header{display:flex;flex-wrap:wrap;align-items:center;position:relative;gap:10px}
+ #admin-root .admin-header>div:first-of-type{min-width:0;flex:1}
+ #admin-root .admin-header h1{font-size:clamp(21px,6vw,27px);overflow-wrap:anywhere}
+ #admin-root .admin-header>.admin-actions{display:flex;flex-wrap:wrap;min-width:0;width:100%;gap:8px}
+ #admin-root .admin-header>.admin-actions button{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
+ #admin-root .admin-summary{grid-template-columns:1fr!important}
+ #admin-root .admin-summary article{grid-column:auto!important;display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0;padding:14px}
+ #admin-root .admin-summary strong{font-size:clamp(18px,5vw,24px);overflow-wrap:anywhere;text-align:right}
+ #admin-stats-cafes .cafe-stats{grid-template-columns:1fr;gap:10px}
+ #admin-stats-cafes .cafe-stats>div{display:flex;justify-content:space-between;gap:14px;min-width:0}
+ #admin-stats-cafes .cafe-stats strong{text-align:right;margin:0}
+ #admin-root .cafe-card .admin-actions{display:flex;align-items:stretch}
+ #admin-root .cafe-card .admin-actions [data-enter]{flex:1 1 auto;min-width:0}
+ #admin-dialog .dialog-actions{flex-wrap:wrap}
+ #admin-dialog .dialog-actions button{flex:1 1 180px}
+}
+#install-app{position:static!important;width:100%;margin:12px 0 0!important;box-sizing:border-box;box-shadow:none!important}

@@ -25,7 +25,14 @@
    const choice=await pending.userChoice;
    if(choice?.outcome==='accepted')button.remove();
   };
-  document.body.append(button);
+  // Keep installation in the sidebar, so it never covers an order or a form.
+  const placeButton=()=>{
+   const destination=document.querySelector('#operations-root .app-sidebar-meta')||document.querySelector('#admin-sidebar-exit-slot')||document.querySelector('main');
+   if(destination&&button.parentElement!==destination)destination.append(button);
+  };
+  placeButton();
+  const observer=new MutationObserver(()=>{if(!button.isConnected){observer.disconnect();return}placeButton()});
+  observer.observe(document.body,{childList:true,subtree:true});
  });
  window.addEventListener('appinstalled',()=>{
   promptEvent=null;
