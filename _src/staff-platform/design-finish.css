@@ -673,3 +673,21 @@ body.admin-mode #admin-dialog [data-close]{display:block;width:100%;min-height:4
 #operations-root[data-palette="wine"] .original-staff input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="date"]){background:var(--scene-field)!important;color:var(--scene-field-ink)!important;border-color:var(--scene-field-line)!important}
 #operations-root .app-content input::placeholder,#operations-root .app-content textarea::placeholder{color:var(--op-muted);opacity:1}
 #operations-root .app-content input:focus-visible,#operations-root .app-content textarea:focus-visible,#operations-root .app-content select:focus-visible{outline:2px solid var(--design-signal);outline-offset:2px}
+/* Platform statistics uses the same quiet surfaces and period buttons as cafe analytics. */
+#admin-root #admin-stats-view>.admin-periods{display:flex;flex-wrap:wrap;gap:8px;max-width:none;margin:0 0 22px}
+#admin-root #admin-stats-view .admin-periods button{width:auto;min-height:44px;margin:0;padding:10px 16px;border:1px solid rgba(223,232,218,.2);border-radius:8px;background:rgba(112,153,130,.55);color:#f4e8d8;font:600 14px Manrope,system-ui,sans-serif}
+#admin-root #admin-stats-view .admin-periods button[aria-pressed="true"]{background:linear-gradient(135deg,#f0d9a7,#c19b61);color:#211b15;border-color:transparent}
+#admin-root #admin-stats-view h2{font:600 21px/1.3 Lora,Georgia,serif;color:#f4e8d8}
+#admin-root #admin-totals article,#admin-root #admin-stats-cafes .cafe-stat-card{background:rgba(22,42,32,.72)!important;color:#f4e8d8;border:1px solid rgba(220,232,218,.2);border-radius:10px;box-shadow:none}
+#admin-root #admin-totals article:nth-child(2){border-top:3px solid #89ad97}
+#admin-root #admin-totals article:nth-child(3){border-top:3px solid #d3aa7d}
+#admin-root #admin-totals strong,#admin-root #admin-stats-cafes strong{color:#f4e8d8;overflow-wrap:anywhere}
+#admin-root #admin-stats-cafes .cafe-stats{border-color:rgba(220,232,218,.18)}
+#admin-root #admin-stats-cafes .cafe-stat-card p{color:#bfcfc2}
+@media(max-width:600px){#admin-root #admin-stats-view .admin-periods button{flex:1 1 auto}#admin-root #admin-totals article{min-width:0;gap:12px}#admin-root #admin-totals strong{text-align:right}}
+#admin-root #admin-totals article span{color:#e9e1d4!important}
+/* File controls retain native accessibility while using the same muted palette. */
+#operations-root .original-staff input[type="file"]{box-sizing:border-box;max-width:100%;min-height:44px;padding:6px;background:var(--scene-field,rgba(255,253,249,.72))!important;color:var(--scene-field-ink,#243a4d)!important;border:1px solid var(--scene-field-line,rgba(36,58,77,.3))!important;border-radius:8px;font:inherit}
+#operations-root .original-staff input[type="file"]::file-selector-button{margin-right:10px;padding:7px 11px;border:1px solid var(--scene-field-line,rgba(36,58,77,.3));border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+#operations-root .original-staff .payqr .qrt{min-width:0}
+@media(max-width:600px){#operations-root .original-staff input[type="file"]{width:100%}}
