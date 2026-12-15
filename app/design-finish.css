@@ -664,3 +664,12 @@ body.admin-mode #admin-dialog [data-close]{display:block;width:100%;min-height:4
 #operations-root .original-flow .tabs button.on,#operations-root .op-order-tabs button.on,#operations-root .op-prep-tabs button.on{background:var(--scene-button-gradient)!important;color:var(--scene-button-ink)!important;border-color:var(--scene-button)!important}
 #operations-root .op-order-tabs button[aria-current=page],#operations-root .op-prep-tabs button[aria-pressed=true]{background:var(--scene-button-gradient)!important;color:var(--scene-button-ink)!important;border-color:var(--scene-button)!important}
 #operations-root .original-flow .tabs button.needs-action{background:var(--scene-action-gradient)!important;color:var(--design-signalInk)!important}
+/* Softer panels and form fields follow the cafe palette. */
+#operations-root[data-palette="pine"]{--scene-panel:rgba(22,42,32,.72);--scene-field:rgba(34,63,48,.66);--scene-field-ink:#f5eadb;--scene-field-line:rgba(210,230,210,.35)}
+#operations-root[data-palette="wine"]{--scene-panel:rgba(56,32,47,.74);--scene-field:rgba(76,44,62,.7);--scene-field-ink:#fff0ee;--scene-field-line:rgba(231,196,209,.4)}
+#operations-root[data-palette="atelier"]{--scene-panel:rgba(255,253,249,.78);--scene-field:rgba(255,253,249,.72);--scene-field-ink:#243a4d;--scene-field-line:rgba(36,58,77,.3)}
+#operations-root .original-report .card,#operations-root .original-staff .card,#operations-root .original-flow .oc.v2,#operations-root .original-flow .kc,#operations-root .op-menu article{box-shadow:0 6px 18px var(--scene-shadow)!important}
+#operations-root .app-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="date"]),#operations-root .app-content textarea,#operations-root .app-content select{background:var(--scene-field,rgba(255,253,249,.72))!important;color:var(--scene-field-ink,#243a4d)!important;border-color:var(--scene-field-line,rgba(36,58,77,.3))!important}
+#operations-root[data-palette="wine"] .original-staff input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="date"]){background:var(--scene-field)!important;color:var(--scene-field-ink)!important;border-color:var(--scene-field-line)!important}
+#operations-root .app-content input::placeholder,#operations-root .app-content textarea::placeholder{color:var(--op-muted);opacity:1}
+#operations-root .app-content input:focus-visible,#operations-root .app-content textarea:focus-visible,#operations-root .app-content select:focus-visible{outline:2px solid var(--design-signal);outline-offset:2px}
