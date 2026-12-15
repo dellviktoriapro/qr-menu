@@ -65,7 +65,7 @@ const WAITERS=()=>ST.staff.filter(x=>x.status==='active'&&(['owner','manager','w
 if(!overlay){overlay=document.createElement('div');overlay.className='original-flow flow-overlay';overlay.innerHTML='<section id="flow-sheet" class="sheet" hidden><div class="sheetin" id="flow-sheetIn"></div></section><div id="flow-toasts"></div>';document.body.append(overlay)}
 const $=id=>overlay.querySelector('#flow-'+id)||overlay.querySelector('#'+id)||el.querySelector('#'+id);
 overlay.querySelector('#flow-sheet').onclick=e=>{if(e.target===e.currentTarget)closeEditor()};
-const save=()=>preferences.set(cafe.id+':'+ST.me,Object.fromEntries(['lang','wtab','ktab','mineOnly','tview','closedView','closedDate','stopQ'].map(k=>[k,ST[k]]))),render=()=>{save();options.onRender()},toast=(msg,sub)=>options.onNotice(msg+(sub?' · '+sub:''));
+const save=()=>preferences.set(cafe.id+':'+ST.me,Object.fromEntries(['lang','wtab','ktab','mineOnly','tview','closedView','closedDate','closedStart','closedEnd','stopQ'].map(k=>[k,ST[k]]))),render=()=>{save();options.onRender()},toast=(msg,sub)=>options.onNotice(msg+(sub?' · '+sub:''));
 const mutate=()=>{throw Error('LOCAL_BUSINESS_MUTATION_FORBIDDEN')},staffBy=id=>ST.staff.find(x=>x.id===id),readyTargets=o=>['owner','manager'].includes(snapshot.me.role)?[ST.me]:[o.waiter],showsForMe=()=>true;
 '''+'\n'.join(x.rstrip() for c in chunks for x in c.splitlines())+r'''
 WISH.push({k:'drinksfirst',ru:'Сначала напитки',vi:'Đồ uống trước',en:'Drinks first'});WISH.push({k:'spicy',ru:'Остро',vi:'Cay',en:'Spicy'});
@@ -85,10 +85,10 @@ const command=async(a,b)=>options.onCommand(a,b);
  // Closed bills are a dated list; reviewing is no longer required.
  const closedPanel=bills=>{
   const owner=snapshot.me.can_review_bills===true,history=owner&&options.screen==='history',h=options.history;
-  const dateField=`<div class="date-filters"><label class="date-field"><span>${ST.lang==='ru'?'Дата':'Ngày'}</span><input type="date" data-closed-date value="${esc(ST.closedDate||'')}"></label></div>`;
-  if(history){const rows=(h?.bills||[]).map(b=>ST.bills[b.id]).filter(Boolean);return `<h2 class="history-title">${ST.lang==='ru'?'История счетов':'Lịch sử hóa đơn'}</h2><div class="date-filters"><label class="date-field"><span>${ST.lang==='ru'?'С даты':'Từ ngày'}</span><input type="date" data-history-start value="${esc(h?.start||h?.day||'')}"></label><label class="date-field"><span>${ST.lang==='ru'?'По дату':'Đến ngày'}</span><input type="date" data-history-end value="${esc(h?.end||h?.day||'')}"></label><button type="button" class="btn" data-history-range>${ST.lang==='ru'?'Применить':'Áp dụng'}</button></div><div class="flow-grid">${rows.length?rows.map(b=>closedBillCard(b,true)).join(''):'<p class="empty">За эту дату чеков нет</p>'}</div>`}
-  const chosen=ST.closedDate,zone=snapshot.cafe.timezone||'Asia/Ho_Chi_Minh';
-  const matchesDate=b=>!chosen||new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(b.closedAt))===chosen;
+  const dateField=staffDateRange.markup(ST.closedStart||ST.closedDate||'',ST.closedEnd||ST.closedDate||'',ST.lang);
+  if(history){const rows=(h?.bills||[]).map(b=>ST.bills[b.id]).filter(Boolean);return `<h2 class="history-title">${ST.lang==='ru'?'История счетов':'Lịch sử hóa đơn'}</h2>${staffDateRange.markup(h?.start||h?.day||'',h?.end||h?.day||'',ST.lang)}<div class="flow-grid">${rows.length?rows.map(b=>closedBillCard(b,true)).join(''):'<p class="empty">За эту дату чеков нет</p>'}</div>`}
+  const start=ST.closedStart||ST.closedDate||'',end=ST.closedEnd||ST.closedDate||'',zone=snapshot.cafe.timezone||'Asia/Ho_Chi_Minh';
+  const matchesDate=b=>{const day=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(b.closedAt));return !start||day>=start&&day<=(end||start)};
   const rows=bills.filter(matchesDate);
   const deleted=owner?Object.values(ST.bills).filter(b=>b.closed&&b.deletedAt&&billOrders(b.id).length&&matchesDate(b)):[];
   return dateField+(deleted.length?`<details class="deleted-bills"><summary>${ST.lang==='ru'?'Удалённые счета':'Hóa đơn đã xóa'} (${deleted.length})</summary><div class="flow-grid">${deleted.map(b=>closedBillCard(b)).join('')}</div></details>`:'')+`<div class="flow-grid">${rows.length?rows.map(b=>closedBillCard(b)).join(''):'<p class="empty">Закрытых счетов нет</p>'}</div>`;
@@ -159,8 +159,7 @@ el.querySelectorAll('.oc').forEach(card=>{
 });
 swipeCards(el);
 if(options.screen==='tables'||options.screen==='history'){el.querySelector('.tabs')?.closest('.row')?.remove();el.querySelector('.waiter-secondary')?.remove()}
-el.querySelector('[data-closed-date]')?.addEventListener('change',e=>{ST.closedDate=e.target.value;save();options.onRender()});
-el.querySelector('[data-history-range]')?.addEventListener('click',()=>options.onHistoryRange?.(el.querySelector('[data-history-start]').value,el.querySelector('[data-history-end]').value));
+if(el.querySelector('[data-range-picker]')){const isHistory=options.screen==='history';const h=options.history;staffDateRange.bind(el,{start:isHistory?(h?.start||h?.day||''):(ST.closedStart||ST.closedDate||''),end:isHistory?(h?.end||h?.day||''):(ST.closedEnd||ST.closedDate||''),lang:ST.lang,timezone:snapshot.cafe.timezone||'Asia/Ho_Chi_Minh',onApply:(start,end)=>{if(isHistory){if(start)options.onHistoryRange?.(start,end);else options.onHistory?.(null)}else{ST.closedDate='';ST.closedStart=start;ST.closedEnd=end;save();options.onRender()}}});}
 el.querySelectorAll('[data-restore-bill]').forEach(button=>button.onclick=()=>options.onRestoreBill?.(button.dataset.restoreBill));
 el.querySelectorAll('[data-delete-bill]').forEach(button=>button.onclick=()=>options.onDeleteBill?.(button.dataset.deleteBill));
 if(options.headerManaged)el.querySelector('.who')?.remove();

@@ -1,0 +1,27 @@
+/* Date-only calendar for order filters. Dates are ISO strings, never timestamps. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.staffDateRange=api})(typeof window==='object'?window:this,()=>{
+ 'use strict';
+ const parse=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?new Date(s+'T12:00:00Z'):null;
+ const iso=d=>d.toISOString().slice(0,10);
+ const addDays=(s,n)=>{const d=parse(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)};
+ const monthStart=s=>s.slice(0,7)+'-01';
+ const shiftMonth=(s,n)=>{const d=parse(monthStart(s));d.setUTCMonth(d.getUTCMonth()+n);return iso(d)};
+ const choose=(start,end,day,waiting)=>!waiting||!start?{start:day,end:day,waiting:true}:day<start?{start:day,end:start,waiting:false}:{start,end:day,waiting:false};
+ const label=(start,end,lang)=>{if(!start)return lang==='vi'?'Tất cả ngày':'Все даты';const fmt=new Intl.DateTimeFormat(lang==='vi'?'vi-VN':'ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});const f=x=>fmt.format(parse(x));return !end||start===end?f(start):f(start)+' — '+f(end)};
+ const markup=(start,end,lang)=>`<div class="range-picker" data-range-picker><button type="button" class="range-trigger" data-range-open aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M7 3v4M17 3v4M3 10h18M8 14h2M14 14h2M8 17h2"></path></svg><span>${label(start,end,lang)}</span><span aria-hidden="true">⌄</span></button><dialog class="range-dialog" aria-label="${lang==='vi'?'Chọn ngày':'Выберите дату или период'}"><div class="range-content"><div class="range-title"><strong>${lang==='vi'?'Chọn ngày':'Выберите дату или период'}</strong><button type="button" data-range-cancel aria-label="${lang==='vi'?'Đóng':'Закрыть'}">×</button></div><div class="range-hint">${lang==='vi'?'Chọn một ngày hoặc hai ngày cho khoảng thời gian':'Выберите один день или начальную и конечную даты'}</div><div class="range-presets"><button type="button" data-range-preset="today">${lang==='vi'?'Hôm nay':'Сегодня'}</button><button type="button" data-range-preset="7">${lang==='vi'?'7 ngày':'7 дней'}</button><button type="button" data-range-preset="30">${lang==='vi'?'30 ngày':'30 дней'}</button></div><div class="range-month"><button type="button" data-range-prev aria-label="${lang==='vi'?'Tháng trước':'Предыдущий месяц'}">‹</button><strong data-range-month></strong><button type="button" data-range-next aria-label="${lang==='vi'?'Tháng sau':'Следующий месяц'}">›</button></div><div class="range-week">${(lang==='vi'?['T2','T3','T4','T5','T6','T7','CN']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс']).map(x=>`<span>${x}</span>`).join('')}</div><div class="range-grid" data-range-grid></div><div class="range-footer"><button type="button" data-range-reset>${lang==='vi'?'Đặt lại':'Сбросить'}</button><button type="button" class="range-apply" data-range-apply>${lang==='vi'?'Áp dụng':'Применить'}</button></div></div></dialog></div>`;
+ function bind(host,{start='',end='',lang='ru',timezone='UTC',onApply}){
+  const picker=host.querySelector('[data-range-picker]');if(!picker)return;
+  const dialog=picker.querySelector('dialog'),grid=picker.querySelector('[data-range-grid]'),monthLabel=picker.querySelector('[data-range-month]');
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  let selectedStart=start,selectedEnd=end||start,waiting=false,month=monthStart(start||today);
+  function paint(){const d=parse(month),year=d.getUTCFullYear(),m=d.getUTCMonth(),offset=(d.getUTCDay()+6)%7,count=new Date(Date.UTC(year,m+1,0)).getUTCDate();monthLabel.textContent=new Intl.DateTimeFormat(lang==='vi'?'vi-VN':'ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(d);grid.innerHTML='<span></span>'.repeat(offset)+Array.from({length:count},(_,i)=>{const day=iso(new Date(Date.UTC(year,m,i+1,12))),selected=day===selectedStart||day===selectedEnd,inside=selectedStart&&selectedEnd&&day>selectedStart&&day<selectedEnd;return `<button type="button" data-range-day="${day}" class="${selected?'selected':inside?'inside':''}" aria-label="${day}" aria-pressed="${!!selected}">${i+1}</button>`}).join('');}
+  picker.querySelector('[data-range-open]').onclick=()=>{selectedStart=start;selectedEnd=end||start;waiting=false;month=monthStart(start||today);paint();dialog.showModal()};
+  picker.querySelector('[data-range-prev]').onclick=()=>{month=shiftMonth(month,-1);paint()};picker.querySelector('[data-range-next]').onclick=()=>{month=shiftMonth(month,1);paint()};
+  grid.onclick=e=>{const button=e.target.closest('[data-range-day]');if(!button)return;({start:selectedStart,end:selectedEnd,waiting}=choose(selectedStart,selectedEnd,button.dataset.rangeDay,waiting));paint()};
+  picker.querySelectorAll('[data-range-preset]').forEach(button=>button.onclick=()=>{const n=button.dataset.rangePreset;selectedEnd=today;selectedStart=n==='today'?today:addDays(today,1-Number(n));waiting=false;month=monthStart(today);paint()});
+  picker.querySelector('[data-range-cancel]').onclick=()=>dialog.close();
+  picker.querySelector('[data-range-reset]').onclick=()=>{dialog.close();onApply('','')};
+  picker.querySelector('[data-range-apply]').onclick=()=>{if(!selectedStart)return;dialog.close();onApply(selectedStart,selectedEnd||selectedStart)};
+ }
+ return {markup,bind,choose,addDays,shiftMonth,label};
+});

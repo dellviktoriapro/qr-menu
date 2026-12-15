@@ -62,7 +62,7 @@ for name in ['incoming-ui.js','guest-incoming.css']:
 
 flow_builder=runpy.run_path(str(here/'build-flow.py'))
 (here/'flow-ui.js').write_text(flow_builder['build'](),encoding='utf-8')
-for name in ['full-state.js','flow-contract.js','flow-ui.js','flow.css']:shutil.copyfile(here/name,out/name)
+for name in ['full-state.js','flow-contract.js','date-range.js','flow-ui.js','flow.css']:shutil.copyfile(here/name,out/name)
 
 # Printed Sun&Sea numbers are display metadata for the staff app, not order IDs.
 import json
