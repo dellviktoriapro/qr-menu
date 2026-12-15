@@ -37,3 +37,26 @@
 #operations-root .original-staff .staff-role-picker [popover] input[type=checkbox]{flex:0 0 18px;width:18px!important;height:18px!important;min-height:18px!important;margin:0!important}
 
 .original-staff .staff-invite-roles{display:grid;gap:8px}.original-staff .staff-invite-role-picker{max-width:none}.original-staff .staff-invite-role-picker summary{min-height:48px;box-sizing:border-box;display:list-item;padding:14px 16px}
+/* Keep staff actions available in a compact menu. */
+#operations-root .original-staff .staff-more{position:relative;min-width:42px}
+#operations-root .original-staff .staff-more summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:42px;height:40px;border:1px solid var(--op-line);border-radius:7px;color:var(--op-ink);font-size:22px;line-height:1}
+#operations-root .original-staff .staff-more summary::-webkit-details-marker{display:none}
+#operations-root .original-staff .staff-more .acts{padding:8px 0;display:flex;flex-direction:column;align-items:stretch;gap:6px}
+#operations-root .original-staff .staff-more .acts button{white-space:normal;text-align:left}
+@media(max-width:760px){
+ #operations-root .original-staff .tbl{overflow:visible;max-width:100%}
+ #operations-root .original-staff .tbl table,#operations-root .original-staff .tbl tbody{display:block;width:100%;min-width:0}
+ #operations-root .original-staff .tbl tr:first-child{display:none}
+ #operations-root .original-staff .tbl tr:not(:first-child){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:15px 0;border-bottom:1px solid var(--op-line)}
+ #operations-root .original-staff .tbl td{display:block;box-sizing:border-box;width:auto!important;height:auto!important;min-width:0;padding:0!important;border:0;white-space:normal;overflow-wrap:anywhere}
+ #operations-root .original-staff .tbl td[data-label]:before{content:attr(data-label);display:block;margin-bottom:3px;font-size:11px;color:var(--op-muted);font-weight:500}
+ #operations-root .original-staff .tbl td:nth-child(1){grid-column:1;grid-row:1}
+ #operations-root .original-staff .tbl td:nth-child(2){grid-column:1 / -1}
+ #operations-root .original-staff .tbl td:nth-child(3){grid-column:1}
+ #operations-root .original-staff .tbl td:nth-child(4){grid-column:1}
+ #operations-root .original-staff .tbl td:nth-child(5){grid-column:2;grid-row:1 / span 4;align-self:start}
+ #operations-root .original-staff .staff-role-picker{min-width:0;width:min(100%,250px)}
+ #operations-root .original-staff .staff-more .acts{min-width:110px}
+}
+#operations-root .original-staff .staff-actions-cell{width:64px}
+#operations-root .original-staff .card{border-radius:10px;box-shadow:0 3px 12px color-mix(in srgb,var(--design-frame) 12%,transparent)}

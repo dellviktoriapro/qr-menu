@@ -282,8 +282,8 @@ const command=async(a,b)=>options.onCommand(a,b);
  // Closed bills are a dated list; reviewing is no longer required.
  const closedPanel=bills=>{
   const owner=snapshot.me.can_review_bills===true,history=owner&&options.screen==='history',h=options.history;
-  const dateField=`<label class="bill-history-date">${ST.lang==='ru'?'Дата':'Ngày'}<input type="date" data-closed-date value="${esc(ST.closedDate||'')}"></label>`;
-  if(history){const rows=(h?.bills||[]).map(b=>ST.bills[b.id]).filter(Boolean);return `<label class="bill-history-date">Дата<input type="date" data-history-day value="${esc(h?.day||'')}"></label><div class="bill-history-range"><label>С <input type="date" data-history-start value="${esc(h?.start||h?.day||'')}"></label><label>По <input type="date" data-history-end value="${esc(h?.end||h?.day||'')}"></label><button type="button" class="btn" data-history-range>Показать период</button></div><div class="flow-grid">${rows.length?rows.map(b=>closedBillCard(b,true)).join(''):'<p class="empty">За эту дату чеков нет</p>'}</div>`}
+  const dateField=`<div class="date-filters"><label class="date-field"><span>${ST.lang==='ru'?'Дата':'Ngày'}</span><input type="date" data-closed-date value="${esc(ST.closedDate||'')}"></label></div>`;
+  if(history){const rows=(h?.bills||[]).map(b=>ST.bills[b.id]).filter(Boolean);return `<h2 class="history-title">${ST.lang==='ru'?'История счетов':'Lịch sử hóa đơn'}</h2><div class="date-filters"><label class="date-field"><span>${ST.lang==='ru'?'С даты':'Từ ngày'}</span><input type="date" data-history-start value="${esc(h?.start||h?.day||'')}"></label><label class="date-field"><span>${ST.lang==='ru'?'По дату':'Đến ngày'}</span><input type="date" data-history-end value="${esc(h?.end||h?.day||'')}"></label><button type="button" class="btn" data-history-range>${ST.lang==='ru'?'Применить':'Áp dụng'}</button></div><div class="flow-grid">${rows.length?rows.map(b=>closedBillCard(b,true)).join(''):'<p class="empty">За эту дату чеков нет</p>'}</div>`}
   const chosen=ST.closedDate,zone=snapshot.cafe.timezone||'Asia/Ho_Chi_Minh';
   const matchesDate=b=>!chosen||new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(b.closedAt))===chosen;
   const rows=bills.filter(matchesDate);
@@ -357,8 +357,6 @@ el.querySelectorAll('.oc').forEach(card=>{
 swipeCards(el);
 if(options.screen==='tables'||options.screen==='history'){el.querySelector('.tabs')?.closest('.row')?.remove();el.querySelector('.waiter-secondary')?.remove()}
 el.querySelector('[data-closed-date]')?.addEventListener('change',e=>{ST.closedDate=e.target.value;save();options.onRender()});
-el.querySelector('[data-history-day]')?.addEventListener('change',e=>{if(e.target.value)options.onHistory?.(e.target.value)});
-el.querySelector('[data-history-select]')?.addEventListener('change',e=>options.onHistory?.(e.target.value));
 el.querySelector('[data-history-range]')?.addEventListener('click',()=>options.onHistoryRange?.(el.querySelector('[data-history-start]').value,el.querySelector('[data-history-end]').value));
 el.querySelectorAll('[data-restore-bill]').forEach(button=>button.onclick=()=>options.onRestoreBill?.(button.dataset.restoreBill));
 el.querySelectorAll('[data-delete-bill]').forEach(button=>button.onclick=()=>options.onDeleteBill?.(button.dataset.deleteBill));

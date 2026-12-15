@@ -17,7 +17,9 @@ def build():
  import re
  renderer=re.sub(r'<select data-role-s=.*?</select>', '${rolePicker(x)}', renderer)
  # A flex container belongs inside a cell; applying flex to td breaks table row borders.
- renderer=renderer.replace('<td class="acts">','<td class="staff-actions-cell"><div class="acts">').replace('</button>`}</td></tr>','</button>`}</div></td></tr>')
+ renderer=renderer.replace('<td class="acts">',"""<td class="staff-actions-cell"><details class="staff-more"><summary aria-label="${esc((ST.lang==='ru'?'Действия: ':'Thao tác: ')+x.name)}">⋯</summary><div class="acts">""").replace('</button>`}</td></tr>','</button>`}</div></details></td></tr>')
+ # Column labels remain available when rows become cards on a phone.
+ renderer=renderer.replace('<td><b>${esc(x.name)}</b>', """<td data-label="${esc(ST.lang==='ru'?'Имя':'Tên')}"><b>${esc(x.name)}</b>""").replace('<td>${esc(x.phone)}</td>', """<td data-label="${esc(ST.lang==='ru'?'Телефон':'Điện thoại')}">${esc(x.phone)}</td>""").replace('<td>${x.role===', """<td data-label="${esc(ST.lang==='ru'?'Роль':'Vai trò')}">${x.role===""").replace('<td>${x.status===', """<td data-label="${esc(ST.lang==='ru'?'Статус':'Trạng thái')}">${x.status===""")
  renderer=renderer.replace('<span class="pill st-ready">${esc(t("onShift"))}</span>','<span class="pill staff-shift-badge">${esc(t("onShift"))}</span>')
  renderer=renderer.replace('src="${ST.payQr}"','src="${esc(ST.payQr)}"')
  settings_markup=settings_markup.replace('src="${ST.payQr}"','src="${esc(ST.payQr)}"')
@@ -35,6 +37,7 @@ function renderStaff(el,options){
  function rolePicker(x){const m=data.members.find(m=>m.id===x.id),roles=m?.roles||[x.role];if(data.role!=='owner'||x.id===data.me)return esc(roles.map(roleName).join(', '));return `<details class="staff-role-picker"><summary>${esc(roles.map(roleName).join(', '))}</summary><form popover="auto" data-member-roles="${esc(x.id)}"><fieldset><legend>Роли сотрудника</legend>${ROLE_OPTS.map(role=>`<label><input type="checkbox" name="roles" value="${role}" ${roles.includes(role)?'checked':''}>${esc(roleName(role))}</label>`).join('')}</fieldset><button type="submit">Сохранить</button></form></details>`;}
 '''+renderer+'''
  el.classList.add('original-report','original-staff');rStaff(el);
+ el.querySelectorAll('.staff-more').forEach(menu=>{if(!menu.querySelector('button'))menu.remove()});
  const invoke=(command,body)=>options.onAction(command,body);
  el.querySelectorAll('.staff-role-picker').forEach(picker=>{const popup=picker.querySelector('[popover]');picker.addEventListener('toggle',()=>{if(picker.open){const rect=picker.querySelector('summary').getBoundingClientRect();popup.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-256))+'px';popup.style.top=Math.max(8,Math.min(rect.bottom+6,window.innerHeight-270))+'px';popup.showPopover()}else if(popup.matches(':popover-open'))popup.hidePopover()});popup.addEventListener('toggle',e=>{if(e.newState==='closed'&&!popup.matches(':popover-open'))picker.open=false})});
  el.querySelectorAll('form[data-member-roles]').forEach(form=>form.onsubmit=e=>{e.preventDefault();const m=data.members.find(m=>m.id===form.dataset.memberRoles),roles=new FormData(form).getAll('roles');if(!roles.length){options.onNotice('Выберите хотя бы одну роль.');return}form.closest('details').open=false;invoke('member_set',{user_id:m.id,role:roles.includes(m.role)?m.role:roles[0],roles,active:m.active})});
@@ -50,6 +53,7 @@ function renderStaff(el,options){
  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Точно удалить?';return}const x=ST.staff.find(s=>s.id===b.dataset.del);member(x.id,x.role,false,true)});
  el.querySelectorAll('[data-role-s]').forEach(b=>b.onchange=()=>{const x=ST.staff.find(s=>s.id===b.dataset.roleS);member(x.id,b.value,x.status==='active')});
  if(data.role!=='owner'){el.querySelector('.staff-invite-card')?.parentElement.remove();el.querySelectorAll('[data-blk],[data-del],[data-role-s]').forEach(n=>{if(n.tagName==='SELECT'){const text=document.createElement('span');text.textContent=n.options[n.selectedIndex]?.text||'';n.replaceWith(text)}else n.remove()})}
+ el.querySelectorAll('.staff-more').forEach(menu=>{if(!menu.querySelector('button'))menu.remove()});
  if(data.role==='owner'){const printer=document.createElement('button');printer.type='button';printer.textContent='Настройки принтера';printer.onclick=()=>options.onPrinter?.();el.append(printer)}
 
 }

@@ -567,3 +567,32 @@ body.admin-mode #admin-dialog{box-sizing:border-box;width:min(560px,calc(100vw -
  #admin-dialog .dialog-actions button{flex:1 1 180px}
 }
 #install-app{position:static!important;width:100%;margin:12px 0 0!important;box-sizing:border-box;box-shadow:none!important}
+/* A flat workspace and calm date controls, shared across themes. */
+#admin-root .app-workspace,#operations-root .app-workspace,
+#admin-root .admin-header,#operations-root .op-header{border-radius:0!important}
+@media(max-width:760px){#admin-root .app-workspace,#operations-root .app-workspace{margin:0!important;min-height:100svh!important}}
+#operations-root .original-flow .date-filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:8px 0 24px;max-width:960px}
+#operations-root .original-flow .date-field{display:grid;gap:7px;flex:1 1 190px;min-width:0;color:var(--design-ink);font:600 14px/1.3 Manrope,system-ui,sans-serif}
+#operations-root .original-flow .date-field input[type=date]{box-sizing:border-box;width:100%;min-width:0;min-height:50px;margin:0;padding:10px 13px;border:1px solid #aeb2a9;border-radius:7px;background:#faf9f5!important;color:#20352b!important;color-scheme:light;font:500 15px Manrope,system-ui,sans-serif}
+#operations-root .original-flow .date-filters button{min-height:50px;margin:0;flex:none}
+@media(max-width:520px){#operations-root .original-flow .date-field{flex:1 1 140px}#operations-root .original-flow .date-filters{gap:10px}#operations-root .original-flow .date-filters button{flex:1 1 100%}}
+/* Administration settings are grouped by purpose. */
+body.admin-mode #admin-dialog .cafe-settings-layout{display:grid;gap:0}
+body.admin-mode #admin-dialog .settings-overview{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
+body.admin-mode #admin-dialog .settings-section{padding:18px 0;border-top:1px solid rgba(244,232,216,.18)}
+body.admin-mode #admin-dialog .settings-section h3{font:600 16px/1.3 Manrope,system-ui,sans-serif;color:#f4e8d8;margin:0 0 13px}
+body.admin-mode #admin-dialog .settings-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+body.admin-mode #admin-dialog .settings-actions .cafe-links{margin:0}
+body.admin-mode #admin-dialog .settings-actions .cafe-links+p{display:none}
+body.admin-mode #admin-dialog .settings-actions button,body.admin-mode #admin-dialog .settings-actions a,body.admin-mode #admin-dialog .settings-section>button,body.admin-mode #admin-dialog .settings-owner button,body.admin-mode #admin-dialog .settings-invite button{box-sizing:border-box;min-height:42px;width:auto;margin:0;padding:9px 13px;border:1px solid #6c8b76;border-radius:7px;background:#294439;color:#f4e8d8;font:600 13px Manrope,system-ui,sans-serif;white-space:normal}
+body.admin-mode #admin-dialog .settings-list{display:grid;gap:0}
+body.admin-mode #admin-dialog .settings-owner,body.admin-mode #admin-dialog .settings-invite{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;min-width:0}
+body.admin-mode #admin-dialog .settings-owner>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+body.admin-mode #admin-dialog .settings-owner span,body.admin-mode #admin-dialog .settings-invite span{font-size:13px;color:#c3d0c5;overflow-wrap:anywhere}
+body.admin-mode #admin-dialog .settings-owner button,body.admin-mode #admin-dialog .settings-management button{color:#f5d8c8;background:transparent}
+body.admin-mode #admin-dialog .settings-invites summary{cursor:pointer;font:600 16px Manrope,system-ui,sans-serif}
+body.admin-mode #admin-dialog .settings-invites summary span{margin-left:6px;color:#c3d0c5;font-size:13px}
+@media(max-width:480px){body.admin-mode #admin-dialog .settings-actions>*{flex:1 1 150px}body.admin-mode #admin-dialog .settings-owner,body.admin-mode #admin-dialog .settings-invite{align-items:flex-start;flex-wrap:wrap}}
+#admin-root .admin-shell.app-workspace{border-radius:0!important}
+body.admin-mode #admin-dialog .settings-actions .cafe-links a{width:100%;justify-content:center}
+body.admin-mode #admin-dialog [data-close]{display:block;width:100%;min-height:44px;margin:12px 0 0;padding:10px 14px;border:1px solid #6c8b76;border-radius:7px;background:transparent;color:#f4e8d8;font:600 14px Manrope,system-ui,sans-serif}
