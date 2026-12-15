@@ -65,7 +65,8 @@ function renderProfile(el,options){const {data}=options,me=data.members.find(x=>
 </div>${data.role==='owner'?`'''+settings_markup+'''`:''}`;
  el.querySelector('#staff-shift').onclick=()=>options.onAction('shift',{on_shift:!me.on_shift});
  if((me.roles||[]).length>1){const box=document.createElement('section');box.className='card';box.innerHTML='<h3>Рабочая роль</h3><label>Переключить роль<select id="staff-active-role">'+me.roles.map(role=>'<option value="'+esc(role)+'" '+(role===me.role?'selected':'')+'>'+esc(({waiter:'Официант',bar:'Бар',kitchen:'Кухня',manager:'Управляющий'})[role]||role)+'</option>').join('')+'</select></label>';el.prepend(box);box.querySelector('select').onchange=e=>options.onRole?.(e.target.value)}
- if(options.headerManaged)el.querySelector('#staff-shift').remove();
+ if(options.platformAdmin)el.querySelector('#staff-shift').closest('.card').remove();
+ else if(options.headerManaged)el.querySelector('#staff-shift').remove();
  el.querySelector('#tqIn').onchange=e=>options.onUpload('tip',e.target.files[0]);
  const remove=el.querySelector('#tqDel');if(remove)remove.onclick=()=>options.onAction('asset_remove',{kind:'tip'});
  if(data.role==='owner'){el.querySelector('#revSave').onclick=()=>options.onAction('reviews',{google:el.querySelector('#revG').value.trim(),tripadvisor:el.querySelector('#revTa').value.trim()});el.querySelector('#payQrIn').onchange=e=>options.onUpload('payment',e.target.files[0]);const removePay=el.querySelector('#payQrDel');if(removePay)removePay.onclick=()=>{if(!removePay.dataset.arm){removePay.dataset.arm='1';removePay.textContent='Точно убрать QR?';return}options.onAction('asset_remove',{kind:'payment'})}}

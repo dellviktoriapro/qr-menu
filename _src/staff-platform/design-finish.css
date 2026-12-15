@@ -56,7 +56,7 @@
 #operations-root[data-palette="wine"] {
   --scene-ground:linear-gradient(135deg,#291A23 0%,#3A2431 48%,#5B394B 100%);
   --scene-panel:rgba(58,38,50,.86); --scene-panel-solid:#3A2632;
-  --scene-top:rgba(185,212,230,.87); --scene-side:#281822;
+  --scene-top:rgba(69,41,56,.90); --scene-side:#281822;
   --scene-line:rgba(249,232,222,.17); --scene-shadow:rgba(19,8,14,.36);
   --scene-quiet:rgba(249,232,222,.075); --scene-button:#DB8798; --scene-button-ink:#351E2A;
   --scene-side-gradient:linear-gradient(160deg,#24131F 0%,#52263D 55%,#754058 100%);
@@ -623,3 +623,44 @@ body.admin-mode #admin-dialog [data-close]{display:block;width:100%;min-height:4
 #admin-dialog .settings-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 #admin-dialog .settings-section-heading h3 { margin:0; }
 #admin-dialog .settings-section-heading .add-owner { min-width:40px; width:40px; height:40px; padding:0; font-size:24px; line-height:1; }
+
+/* Date controls blend with the cafe workspace while keeping text legible. */
+#operations-root .original-flow .range-trigger{background:rgba(28,55,42,.86)!important;color:#f6ead9!important;border-color:rgba(213,229,213,.4)}
+#operations-root .original-flow .range-dialog{background:rgba(21,43,33,.97);color:#f6ead9;border-color:rgba(213,229,213,.35)}
+#operations-root .original-flow .range-title strong{color:#f6ead9}
+#operations-root .original-flow .range-hint,#operations-root .original-flow .range-week{color:#c7d4c9}
+#operations-root .original-flow .range-dialog button{background:rgba(58,86,68,.65)!important;color:#f6ead9!important;border-color:rgba(213,229,213,.22)}
+#operations-root .original-flow .range-grid button{background:transparent!important;border-color:transparent}
+#operations-root .original-flow .range-grid button.inside{background:rgba(190,210,186,.20)!important}
+#operations-root .original-flow .range-grid button.selected{background:#d7b77e!important;color:#182b20!important}
+#operations-root .original-flow .range-footer{border-color:rgba(213,229,213,.22)}
+#operations-root .original-flow .range-footer .range-apply{background:linear-gradient(135deg,#ecd4a3,#c9a46e)!important;color:#263128!important}
+/* Native dropdown options need explicit colors in dark browser themes. */
+#operations-root #op-cafe option{background:#f5ead4;color:#1c3024}
+
+/* Burgundy palette: cool blue remains an accent, not a large header. */
+#operations-root[data-palette="wine"] .op-header button{background:linear-gradient(135deg,rgba(143,101,122,.65),rgba(83,48,67,.82))!important;color:#f9e8e6!important;border-color:rgba(224,188,205,.3)!important}
+#operations-root[data-palette="wine"] .original-flow .range-trigger{background:rgba(75,43,61,.88)!important;border-color:rgba(231,196,209,.4)}
+#operations-root[data-palette="wine"] .original-flow .range-dialog{background:rgba(55,31,46,.97);border-color:rgba(231,196,209,.35)}
+#operations-root[data-palette="wine"] .original-flow .range-dialog button{background:rgba(120,75,98,.48)!important;border-color:rgba(231,196,209,.25)}
+#operations-root[data-palette="wine"] .original-flow .range-grid button{background:transparent!important}
+#operations-root[data-palette="wine"] .original-flow .range-grid button.inside{background:rgba(231,171,191,.22)!important}
+#operations-root[data-palette="wine"] .original-flow .range-grid button.selected{background:#dfa3b3!important;color:#351e2a!important}
+#operations-root[data-palette="wine"] .original-flow .range-footer .range-apply{background:linear-gradient(135deg,#f0b9c2,#cb7189)!important;color:#351e2a!important}
+#operations-root[data-palette="wine"] .original-staff input:not([type="checkbox"]):not([type="radio"]){background:rgba(67,41,58,.9)!important;border-color:rgba(231,196,209,.35)!important;color:#fff0ee!important}
+#operations-root[data-palette="atelier"] .original-flow .range-trigger{background:rgba(255,253,249,.82)!important;color:#243a4d!important;border-color:rgba(36,58,77,.35)}
+#operations-root[data-palette="atelier"] .original-flow .range-dialog{background:rgba(255,253,249,.98);color:#243a4d;border-color:rgba(36,58,77,.3)}
+#operations-root[data-palette="atelier"] .original-flow .range-title strong{color:#243a4d}
+#operations-root[data-palette="atelier"] .original-flow .range-hint,#operations-root[data-palette="atelier"] .original-flow .range-week{color:#4d625a}
+#operations-root[data-palette="atelier"] .original-flow .range-dialog button{background:rgba(224,235,231,.75)!important;color:#243a4d!important;border-color:rgba(36,58,77,.2)}
+#operations-root[data-palette="atelier"] .original-flow .range-grid button{background:transparent!important}
+#operations-root[data-palette="atelier"] .original-flow .range-grid button.inside{background:#d3e6df!important}
+#operations-root[data-palette="atelier"] .original-flow .range-grid button.selected{background:#395d6e!important;color:#fff!important}
+#operations-root[data-palette="atelier"] .original-flow .range-footer .range-apply{background:#395d6e!important;color:#fff!important}
+/* Navigation sits directly on the workspace, matching analytics filters. */
+#operations-root .op-header{background:transparent!important;box-shadow:none!important;border-bottom:0!important;backdrop-filter:none!important}
+#operations-root .original-flow .tabs,#operations-root .op-order-tabs,#operations-root .op-prep-tabs{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;gap:6px!important}
+#operations-root .original-flow .tabs button,#operations-root .op-order-tabs button,#operations-root .op-prep-tabs button{border:1px solid var(--scene-line)!important;background:var(--scene-soft-gradient)!important;color:var(--design-ink)!important}
+#operations-root .original-flow .tabs button.on,#operations-root .op-order-tabs button.on,#operations-root .op-prep-tabs button.on{background:var(--scene-button-gradient)!important;color:var(--scene-button-ink)!important;border-color:var(--scene-button)!important}
+#operations-root .op-order-tabs button[aria-current=page],#operations-root .op-prep-tabs button[aria-pressed=true]{background:var(--scene-button-gradient)!important;color:var(--scene-button-ink)!important;border-color:var(--scene-button)!important}
+#operations-root .original-flow .tabs button.needs-action{background:var(--scene-action-gradient)!important;color:var(--design-signalInk)!important}
