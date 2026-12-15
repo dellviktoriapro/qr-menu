@@ -691,3 +691,21 @@ body.admin-mode #admin-dialog [data-close]{display:block;width:100%;min-height:4
 #operations-root .original-staff input[type="file"]::file-selector-button{margin-right:10px;padding:7px 11px;border:1px solid var(--scene-field-line,rgba(36,58,77,.3));border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 #operations-root .original-staff .payqr .qrt{min-width:0}
 @media(max-width:600px){#operations-root .original-staff input[type="file"]{width:100%}}
+/* Printer settings use the same calm surfaces as the rest of the workspace. */
+#operation-dialog.printer-dialog{--printer-panel:rgba(23,43,33,.97);--printer-field:rgba(51,82,63,.5);--printer-text:#f4e8d8;--printer-line:rgba(220,232,218,.25);--printer-action:linear-gradient(135deg,#f0d9a7,#c19b61);--printer-action-ink:#211b15;background:var(--printer-panel)!important;color:var(--printer-text)!important;border:1px solid var(--printer-line);border-radius:12px;box-sizing:border-box;width:min(760px,calc(100vw - 24px));padding:22px}
+#operation-dialog.printer-dialog[data-palette="wine"]{--printer-panel:rgba(55,31,46,.98);--printer-field:rgba(120,75,98,.4);--printer-text:#fff0ee;--printer-line:rgba(231,196,209,.3);--printer-action:linear-gradient(135deg,#f0b9c2,#cb7189);--printer-action-ink:#351e2a}
+#operation-dialog.printer-dialog[data-palette="atelier"]{--printer-panel:rgba(255,253,249,.98);--printer-field:rgba(225,235,231,.75);--printer-text:#243a4d;--printer-line:rgba(36,58,77,.3);--printer-action:linear-gradient(135deg,#48687a,#243a4d);--printer-action-ink:#fff8ef}
+#operation-dialog.printer-dialog h2,#operation-dialog.printer-dialog h3,#operation-dialog.printer-dialog p,#operation-dialog.printer-dialog label,#operation-dialog.printer-dialog legend,#operation-dialog.printer-dialog li{color:var(--printer-text)!important}
+#operation-dialog.printer-dialog form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#operation-dialog.printer-dialog fieldset{min-width:0;margin:0;padding:14px;border:1px solid var(--printer-line);border-radius:9px;background:var(--printer-field)}
+#operation-dialog.printer-dialog legend{padding:0 6px;font-weight:700}
+#operation-dialog.printer-dialog label{display:block;margin:10px 0;font-weight:600}
+#operation-dialog.printer-dialog input:not([type="checkbox"]),#operation-dialog.printer-dialog select,#operation-dialog.printer-dialog textarea{box-sizing:border-box;max-width:100%;background:var(--printer-panel)!important;color:var(--printer-text)!important;border:1px solid var(--printer-line)!important}
+#operation-dialog.printer-dialog input[type="checkbox"]{width:auto;min-height:0;margin-right:7px;accent-color:#cba672}
+#operation-dialog.printer-dialog form>p,#operation-dialog.printer-dialog form>button{grid-column:1/-1;margin:0}
+#operation-dialog.printer-dialog button,#operation-dialog.printer-dialog .printer-test-actions a{box-sizing:border-box;min-height:44px;padding:10px 14px;border:1px solid var(--printer-line);border-radius:8px;background:var(--printer-field);color:var(--printer-text);text-align:center;text-decoration:none}
+#operation-dialog.printer-dialog button[type="submit"]{background:var(--printer-action);color:var(--printer-action-ink);font-weight:700;border-color:transparent}
+#operation-dialog.printer-dialog .printer-test-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+#operation-dialog.printer-dialog .printer-test-actions button{margin:0}
+#operation-dialog.printer-dialog input:focus-visible,#operation-dialog.printer-dialog select:focus-visible,#operation-dialog.printer-dialog button:focus-visible{outline:2px solid #d69a72;outline-offset:2px}
+@media(max-width:600px){#operation-dialog.printer-dialog{padding:16px}#operation-dialog.printer-dialog form,#operation-dialog.printer-dialog .printer-test-actions{grid-template-columns:minmax(0,1fr)}}
