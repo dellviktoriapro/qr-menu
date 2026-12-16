@@ -709,3 +709,8 @@ body.admin-mode #admin-dialog [data-close]{display:block;width:100%;min-height:4
 #operation-dialog.printer-dialog .printer-test-actions button{margin:0}
 #operation-dialog.printer-dialog input:focus-visible,#operation-dialog.printer-dialog select:focus-visible,#operation-dialog.printer-dialog button:focus-visible{outline:2px solid #d69a72;outline-offset:2px}
 @media(max-width:600px){#operation-dialog.printer-dialog{padding:16px}#operation-dialog.printer-dialog form,#operation-dialog.printer-dialog .printer-test-actions{grid-template-columns:minmax(0,1fr)}}
+/* Compact notes controls and mobile QR upload. */
+#operation-dialog .incoming-note-line .incoming-notes summary{cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:8px 10px;color:var(--op-ink);border:1px solid var(--op-line);border-radius:7px;background:transparent;list-style:none}
+#operation-dialog .incoming-note-line .incoming-notes summary::-webkit-details-marker{display:none}
+#operation-dialog .incoming-menu-picker summary,#operation-dialog .incoming-note-tags button,#operation-dialog .incoming-menu-picker button{background:transparent!important;color:var(--op-ink)!important;border:1px solid var(--op-line)!important;box-shadow:none!important}
+@media(max-width:600px){#operations-root .original-staff .payqr{display:flex;flex-direction:column;align-items:stretch;gap:14px}#operations-root .original-staff .payqr .qrt{width:100%;min-width:0}#operations-root .original-staff .payqr .row,#operations-root .original-staff .payqr .upl{max-width:100%;min-width:0}#operations-root .original-staff input[type=file]{width:100%;max-width:100%;font-size:12px}}
