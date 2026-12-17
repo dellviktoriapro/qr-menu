@@ -1,4 +1,4 @@
-/* Restaurant Platform — three complete art directions.
+/* Restaurant Platform — four complete art directions.
    The actual working interface stays calm and legible; colour establishes
    atmosphere through the room, cards, and hierarchy rather than ornaments. */
 #operations-root {
@@ -300,17 +300,13 @@ body.operations-mode {background:var(--operations-bg,#152235)!important}
 #operations-root .original-report .card {border-radius:16px!important;padding:22px!important}
 
 /* The picker is a selection of full directions, not swatch tiles. */
-#operations-root .op-palettes {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px!important;max-width:1220px}
+#operations-root .op-palettes {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px!important;max-width:1060px}
 #operations-root .op-palettes button {
   position:relative; min-height:232px!important; padding:21px!important; display:flex!important; flex-direction:column!important;
   gap:14px!important; text-align:left!important; border:1px solid var(--scene-line)!important; border-radius:18px!important;
   background:var(--scene-panel)!important; box-shadow:0 14px 28px var(--scene-shadow)!important;
 }
 #operations-root .op-palettes button strong {font:600 22px/1.15 var(--scene-display)!important;color:var(--design-ink)!important;letter-spacing:-.035em}
-#operations-root .op-palettes button::after {font:13px/1.5 var(--scene-font);color:var(--op-muted);min-height:40px}
-#operations-root .op-palettes button:nth-child(1)::after {content:"Светлый берег: камень, воздух и прохладная вода."}
-#operations-root .op-palettes button:nth-child(2)::after {content:"Тихий вечерний сад: зелень, нефрит и шампань."}
-#operations-root .op-palettes button:nth-child(3)::after {content:"Винный вечер: бордо, пудра и ледяной голубой."}
 #operations-root .op-palettes button span {display:flex!important;gap:4px!important;overflow:hidden!important;margin-top:auto!important;border-radius:9px!important}
 #operations-root .op-palettes button span i {height:30px!important;flex:1!important}
 #operations-root .op-palettes button[aria-pressed=true] {border-color:var(--design-signal)!important;box-shadow:inset 0 4px var(--design-signal),0 16px 32px var(--scene-shadow)!important}
@@ -646,17 +642,17 @@ body.admin-mode #admin-dialog [data-close]{display:block;width:100%;min-height:4
 #operations-root[data-palette="wine"] .original-flow .range-grid button{background:transparent!important}
 #operations-root[data-palette="wine"] .original-flow .range-grid button.inside{background:rgba(231,171,191,.22)!important}
 #operations-root[data-palette="wine"] .original-flow .range-grid button.selected{background:#dfa3b3!important;color:#351e2a!important}
-#operations-root[data-palette="wine"] .original-flow .range-footer .range-apply{background:linear-gradient(135deg,#f0b9c2,#cb7189)!important;color:#351e2a!important}
+#operations-root[data-palette="wine"] .original-flow .range-footer .range-apply{background:linear-gradient(145deg,#f6dfb4,#c99b62)!important;color:#351e2a!important}
 #operations-root[data-palette="wine"] .original-staff input:not([type="checkbox"]):not([type="radio"]){background:rgba(67,41,58,.9)!important;border-color:rgba(231,196,209,.35)!important;color:#fff0ee!important}
-#operations-root[data-palette="atelier"] .original-flow .range-trigger{background:rgba(255,253,249,.82)!important;color:#243a4d!important;border-color:rgba(36,58,77,.35)}
-#operations-root[data-palette="atelier"] .original-flow .range-dialog{background:rgba(255,253,249,.98);color:#243a4d;border-color:rgba(36,58,77,.3)}
-#operations-root[data-palette="atelier"] .original-flow .range-title strong{color:#243a4d}
-#operations-root[data-palette="atelier"] .original-flow .range-hint,#operations-root[data-palette="atelier"] .original-flow .range-week{color:#4d625a}
-#operations-root[data-palette="atelier"] .original-flow .range-dialog button{background:rgba(224,235,231,.75)!important;color:#243a4d!important;border-color:rgba(36,58,77,.2)}
-#operations-root[data-palette="atelier"] .original-flow .range-grid button{background:transparent!important}
-#operations-root[data-palette="atelier"] .original-flow .range-grid button.inside{background:#d3e6df!important}
-#operations-root[data-palette="atelier"] .original-flow .range-grid button.selected{background:#395d6e!important;color:#fff!important}
-#operations-root[data-palette="atelier"] .original-flow .range-footer .range-apply{background:#395d6e!important;color:#fff!important}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-trigger{background:rgba(255,253,249,.82)!important;color:#243a4d!important;border-color:rgba(36,58,77,.35)}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-dialog{background:rgba(255,253,249,.98);color:#243a4d;border-color:rgba(36,58,77,.3)}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-title strong{color:#243a4d}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-hint,#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-week{color:#4d625a}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-dialog button{background:rgba(224,235,231,.75)!important;color:#243a4d!important;border-color:rgba(36,58,77,.2)}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-grid button{background:transparent!important}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-grid button.inside{background:#d3e6df!important}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-grid button.selected{background:#395d6e!important;color:#fff!important}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-footer .range-apply{background:#395d6e!important;color:#fff!important}
 /* Navigation sits directly on the workspace, matching analytics filters. */
 #operations-root .op-header{background:transparent!important;box-shadow:none!important;border-bottom:0!important;backdrop-filter:none!important}
 #operations-root .original-flow .tabs,#operations-root .op-order-tabs,#operations-root .op-prep-tabs{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;gap:6px!important}
@@ -693,8 +689,8 @@ body.admin-mode #admin-dialog [data-close]{display:block;width:100%;min-height:4
 @media(max-width:600px){#operations-root .original-staff input[type="file"]{width:100%}}
 /* Printer settings use the same calm surfaces as the rest of the workspace. */
 #operation-dialog.printer-dialog{--printer-panel:rgba(23,43,33,.97);--printer-field:rgba(51,82,63,.5);--printer-text:#f4e8d8;--printer-line:rgba(220,232,218,.25);--printer-action:linear-gradient(135deg,#f0d9a7,#c19b61);--printer-action-ink:#211b15;background:var(--printer-panel)!important;color:var(--printer-text)!important;border:1px solid var(--printer-line);border-radius:12px;box-sizing:border-box;width:min(760px,calc(100vw - 24px));padding:22px}
-#operation-dialog.printer-dialog[data-palette="wine"]{--printer-panel:rgba(55,31,46,.98);--printer-field:rgba(120,75,98,.4);--printer-text:#fff0ee;--printer-line:rgba(231,196,209,.3);--printer-action:linear-gradient(135deg,#f0b9c2,#cb7189);--printer-action-ink:#351e2a}
-#operation-dialog.printer-dialog[data-palette="atelier"]{--printer-panel:rgba(255,253,249,.98);--printer-field:rgba(225,235,231,.75);--printer-text:#243a4d;--printer-line:rgba(36,58,77,.3);--printer-action:linear-gradient(135deg,#48687a,#243a4d);--printer-action-ink:#fff8ef}
+#operation-dialog.printer-dialog[data-palette="wine"]{--printer-panel:rgba(55,31,46,.98);--printer-field:rgba(120,75,98,.4);--printer-text:#fff0ee;--printer-line:rgba(231,196,209,.3);--printer-action:linear-gradient(145deg,#f6dfb4,#c99b62);--printer-action-ink:#351e2a}
+#operation-dialog.printer-dialog:is([data-palette="atelier"],[data-palette="sage"]){--printer-panel:rgba(255,253,249,.98);--printer-field:rgba(225,235,231,.75);--printer-text:#243a4d;--printer-line:rgba(36,58,77,.3);--printer-action:linear-gradient(135deg,#48687a,#243a4d);--printer-action-ink:#fff8ef}
 #operation-dialog.printer-dialog h2,#operation-dialog.printer-dialog h3,#operation-dialog.printer-dialog p,#operation-dialog.printer-dialog label,#operation-dialog.printer-dialog legend,#operation-dialog.printer-dialog li{color:var(--printer-text)!important}
 #operation-dialog.printer-dialog form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 #operation-dialog.printer-dialog fieldset{min-width:0;margin:0;padding:14px;border:1px solid var(--printer-line);border-radius:9px;background:var(--printer-field)}

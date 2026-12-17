@@ -42,6 +42,8 @@ def build():
  chunks=[__import__('re').sub(r'const tablesBody=\(\)=>[^\n]+', table_body, x) for x in chunks]
  # A swipe invokes an explicit action, never whichever button happens to be last.
  chunks=[x.replace('const btn=[...c.querySelectorAll(".of .btn:not(.ghost)")].pop();', 'const btn=c.querySelector("[data-a=accept]")||c.querySelector("[data-serve-all]")||c.querySelector("[data-waiter-serve]")||(c.classList.contains("s-served")?c.querySelector(".of [data-a=bill]"):null);') for x in chunks]
+ chunks=[x.replace('<span class="tot">${vnd(tot(o))}', '<span class="tot"><small>${ST.lang==="vi"?"Tổng":"Итого"}</small>${vnd(tot(o))}')
+          .replace('${esc(stLabel(o.status))}', '${o.status==="ready"&&ST.lang==="ru"?"Готово к подаче":esc(stLabel(o.status))}') for x in chunks]
  chunks=[x.replace('  swipeCards(el);', '') for x in chunks]
  chunks=[x.replace('const on=ST.shift[ST.me];const L=live();','const on=ST.shift[ST.me];const L=live().filter(o=>!o.bill||!ST.bills[o.bill]?.closed);') for x in chunks]
  chunks=[x.replace('else if(["cooking","ready"].includes(o.status))actions=serveActions(o);','else if(["cooking","ready"].includes(o.status))actions="";') for x in chunks]
@@ -78,7 +80,7 @@ const features=snapshot.features||{};
 orderLines=(o,opts={})=>`<div class="order-stations">${["kitchen","bar"].map(scope=>{
  const items=stationItems(o,scope);if(!items.length)return "";
  const state=o.status==="served"||o.stationServedAt?.[scope]?"served":stationReady(o,scope)?"ready":["new","accepted"].includes(o.status)?"waiting":"cooking";
- const label=ST.lang==="ru"?{served:"Вынесено",ready:"Можно вынести",waiting:"Ожидает передачи",cooking:"Готовится"}[state]:{served:"Đã phục vụ",ready:"Có thể phục vụ",waiting:"Chờ chuyển",cooking:"Đang chuẩn bị"}[state];
+ const label=ST.lang==="ru"?{served:"Вынесено",ready:"Готово к подаче",waiting:"Ожидает передачи",cooking:"Готовится"}[state]:{served:"Đã phục vụ",ready:"Có thể phục vụ",waiting:"Chờ chuyển",cooking:"Đang chuẩn bị"}[state];
  return `<section class="order-station is-${state}"><div class="order-station-head"><strong>${esc(t(scope==="bar"?"kBar":"kKitchen"))}</strong><span class="order-station-state">${features.kitchen===false?(ST.lang==="ru"?"В работе":"Đang xử lý"):label}</span>${features.service_confirmation && ["cooking","ready"].includes(o.status)&&!o.stationServedAt?.[scope]?`<button type="button" class="btn ghost sm" data-waiter-serve="${esc(o.id)}" data-station="${scope}">${ST.lang==="ru"?"Подтвердить подачу":"Đã phục vụ"}</button>`:""}</div><ul class="lines">${items.map(i=>`<li><span class="q">${i.qty}×</span><span class="n"><b>${esc(nm(i.mid,"vi"))}</b>${i.added?`<span class="badge-new">+</span>`:""}${ST.lang==="ru"?`<span class="tr">${esc(nm(i.mid,"ru"))}</span>`:o.lang!=="vi"?`<span class="tr">${esc(nm(i.mid,"en"))}</span>`:""}${i.note?`<span class="note">${esc(i.note)}</span>`:""}${i.done&&state==="cooking"?`<span class="item-ready">${ST.lang==="ru"?"Готово":"Đã xong"}</span>`:""}</span><span class="p">${vnd(M[i.mid].p*i.qty)}</span></li>`).join("")}</ul></section>`;
  }).join("")}</div>`;
 // Authoritative commands replace all business mutations; preferences remain local.

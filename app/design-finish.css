@@ -1,4 +1,4 @@
-/* Restaurant Platform — three complete art directions.
+/* Restaurant Platform — four complete art directions.
    The actual working interface stays calm and legible; colour establishes
    atmosphere through the room, cards, and hierarchy rather than ornaments. */
 #operations-root {
@@ -300,17 +300,13 @@ body.operations-mode {background:var(--operations-bg,#152235)!important}
 #operations-root .original-report .card {border-radius:16px!important;padding:22px!important}
 
 /* The picker is a selection of full directions, not swatch tiles. */
-#operations-root .op-palettes {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px!important;max-width:1220px}
+#operations-root .op-palettes {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px!important;max-width:1060px}
 #operations-root .op-palettes button {
   position:relative; min-height:232px!important; padding:21px!important; display:flex!important; flex-direction:column!important;
   gap:14px!important; text-align:left!important; border:1px solid var(--scene-line)!important; border-radius:18px!important;
   background:var(--scene-panel)!important; box-shadow:0 14px 28px var(--scene-shadow)!important;
 }
 #operations-root .op-palettes button strong {font:600 22px/1.15 var(--scene-display)!important;color:var(--design-ink)!important;letter-spacing:-.035em}
-#operations-root .op-palettes button::after {font:13px/1.5 var(--scene-font);color:var(--op-muted);min-height:40px}
-#operations-root .op-palettes button:nth-child(1)::after {content:"Светлый берег: камень, воздух и прохладная вода."}
-#operations-root .op-palettes button:nth-child(2)::after {content:"Тихий вечерний сад: зелень, нефрит и шампань."}
-#operations-root .op-palettes button:nth-child(3)::after {content:"Винный вечер: бордо, пудра и ледяной голубой."}
 #operations-root .op-palettes button span {display:flex!important;gap:4px!important;overflow:hidden!important;margin-top:auto!important;border-radius:9px!important}
 #operations-root .op-palettes button span i {height:30px!important;flex:1!important}
 #operations-root .op-palettes button[aria-pressed=true] {border-color:var(--design-signal)!important;box-shadow:inset 0 4px var(--design-signal),0 16px 32px var(--scene-shadow)!important}
@@ -646,17 +642,17 @@ body.admin-mode #admin-dialog [data-close]{display:block;width:100%;min-height:4
 #operations-root[data-palette="wine"] .original-flow .range-grid button{background:transparent!important}
 #operations-root[data-palette="wine"] .original-flow .range-grid button.inside{background:rgba(231,171,191,.22)!important}
 #operations-root[data-palette="wine"] .original-flow .range-grid button.selected{background:#dfa3b3!important;color:#351e2a!important}
-#operations-root[data-palette="wine"] .original-flow .range-footer .range-apply{background:linear-gradient(135deg,#f0b9c2,#cb7189)!important;color:#351e2a!important}
+#operations-root[data-palette="wine"] .original-flow .range-footer .range-apply{background:linear-gradient(145deg,#f6dfb4,#c99b62)!important;color:#351e2a!important}
 #operations-root[data-palette="wine"] .original-staff input:not([type="checkbox"]):not([type="radio"]){background:rgba(67,41,58,.9)!important;border-color:rgba(231,196,209,.35)!important;color:#fff0ee!important}
-#operations-root[data-palette="atelier"] .original-flow .range-trigger{background:rgba(255,253,249,.82)!important;color:#243a4d!important;border-color:rgba(36,58,77,.35)}
-#operations-root[data-palette="atelier"] .original-flow .range-dialog{background:rgba(255,253,249,.98);color:#243a4d;border-color:rgba(36,58,77,.3)}
-#operations-root[data-palette="atelier"] .original-flow .range-title strong{color:#243a4d}
-#operations-root[data-palette="atelier"] .original-flow .range-hint,#operations-root[data-palette="atelier"] .original-flow .range-week{color:#4d625a}
-#operations-root[data-palette="atelier"] .original-flow .range-dialog button{background:rgba(224,235,231,.75)!important;color:#243a4d!important;border-color:rgba(36,58,77,.2)}
-#operations-root[data-palette="atelier"] .original-flow .range-grid button{background:transparent!important}
-#operations-root[data-palette="atelier"] .original-flow .range-grid button.inside{background:#d3e6df!important}
-#operations-root[data-palette="atelier"] .original-flow .range-grid button.selected{background:#395d6e!important;color:#fff!important}
-#operations-root[data-palette="atelier"] .original-flow .range-footer .range-apply{background:#395d6e!important;color:#fff!important}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-trigger{background:rgba(255,253,249,.82)!important;color:#243a4d!important;border-color:rgba(36,58,77,.35)}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-dialog{background:rgba(255,253,249,.98);color:#243a4d;border-color:rgba(36,58,77,.3)}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-title strong{color:#243a4d}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-hint,#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-week{color:#4d625a}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-dialog button{background:rgba(224,235,231,.75)!important;color:#243a4d!important;border-color:rgba(36,58,77,.2)}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-grid button{background:transparent!important}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-grid button.inside{background:#d3e6df!important}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-grid button.selected{background:#395d6e!important;color:#fff!important}
+#operations-root:is([data-palette="atelier"],[data-palette="sage"]) .original-flow .range-footer .range-apply{background:#395d6e!important;color:#fff!important}
 /* Navigation sits directly on the workspace, matching analytics filters. */
 #operations-root .op-header{background:transparent!important;box-shadow:none!important;border-bottom:0!important;backdrop-filter:none!important}
 #operations-root .original-flow .tabs,#operations-root .op-order-tabs,#operations-root .op-prep-tabs{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;gap:6px!important}
@@ -693,8 +689,8 @@ body.admin-mode #admin-dialog [data-close]{display:block;width:100%;min-height:4
 @media(max-width:600px){#operations-root .original-staff input[type="file"]{width:100%}}
 /* Printer settings use the same calm surfaces as the rest of the workspace. */
 #operation-dialog.printer-dialog{--printer-panel:rgba(23,43,33,.97);--printer-field:rgba(51,82,63,.5);--printer-text:#f4e8d8;--printer-line:rgba(220,232,218,.25);--printer-action:linear-gradient(135deg,#f0d9a7,#c19b61);--printer-action-ink:#211b15;background:var(--printer-panel)!important;color:var(--printer-text)!important;border:1px solid var(--printer-line);border-radius:12px;box-sizing:border-box;width:min(760px,calc(100vw - 24px));padding:22px}
-#operation-dialog.printer-dialog[data-palette="wine"]{--printer-panel:rgba(55,31,46,.98);--printer-field:rgba(120,75,98,.4);--printer-text:#fff0ee;--printer-line:rgba(231,196,209,.3);--printer-action:linear-gradient(135deg,#f0b9c2,#cb7189);--printer-action-ink:#351e2a}
-#operation-dialog.printer-dialog[data-palette="atelier"]{--printer-panel:rgba(255,253,249,.98);--printer-field:rgba(225,235,231,.75);--printer-text:#243a4d;--printer-line:rgba(36,58,77,.3);--printer-action:linear-gradient(135deg,#48687a,#243a4d);--printer-action-ink:#fff8ef}
+#operation-dialog.printer-dialog[data-palette="wine"]{--printer-panel:rgba(55,31,46,.98);--printer-field:rgba(120,75,98,.4);--printer-text:#fff0ee;--printer-line:rgba(231,196,209,.3);--printer-action:linear-gradient(145deg,#f6dfb4,#c99b62);--printer-action-ink:#351e2a}
+#operation-dialog.printer-dialog:is([data-palette="atelier"],[data-palette="sage"]){--printer-panel:rgba(255,253,249,.98);--printer-field:rgba(225,235,231,.75);--printer-text:#243a4d;--printer-line:rgba(36,58,77,.3);--printer-action:linear-gradient(135deg,#48687a,#243a4d);--printer-action-ink:#fff8ef}
 #operation-dialog.printer-dialog h2,#operation-dialog.printer-dialog h3,#operation-dialog.printer-dialog p,#operation-dialog.printer-dialog label,#operation-dialog.printer-dialog legend,#operation-dialog.printer-dialog li{color:var(--printer-text)!important}
 #operation-dialog.printer-dialog form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 #operation-dialog.printer-dialog fieldset{min-width:0;margin:0;padding:14px;border:1px solid var(--printer-line);border-radius:9px;background:var(--printer-field)}
@@ -800,3 +796,169 @@ body.admin-mode #admin-dialog .feature-settings button.primary,
 .flow-overlay .line-notes input {width:100%;box-sizing:border-box}
 #operations-root .original-flow .oc .side b {overflow-wrap:anywhere}
 #operations-root .original-flow .oc .side b.online-code {font-size:16px;letter-spacing:0}
+
+/* Shared depth, theme-specific light and station colours. */
+#operations-root[data-palette="atelier"] {
+  --scene-overlay:linear-gradient(155deg,#eff7faaf,#e6eff4ba 58%,#ffe2ccbd);
+  --card-light:#ffffffef; --card-shade:#f6f9fbdc;
+  --ready-bg:#daebf6; --ready-text:#214b68;
+}
+#operations-root[data-palette="sage"] {
+  --scene-ground:linear-gradient(135deg,#ecf3ee,#d8e8df);
+  --scene-wallpaper:url("assets/orchard-mist-1a9abfccb5f7.webp");
+  --scene-overlay:linear-gradient(155deg,#f7fcf5de,#e1efe7cb,#eef8f0df);
+  --scene-panel:#fbfffcdb; --scene-panel-solid:#f9fffb;
+  --scene-side:#edf6f0; --scene-top:#edf6f0dd;
+  --scene-line:#24554929; --scene-shadow:#1b493a20; --scene-quiet:#1957400c;
+  --scene-field:#ffffffaa; --scene-field-line:#1e614b55; --scene-field-ink:#193b32;
+  --scene-side-gradient:linear-gradient(155deg,#f9fdf9,#d7e9df);
+  --scene-nav-gradient:linear-gradient(120deg,#c1dfd1,#e0eee6);
+  --scene-soft-gradient:linear-gradient(125deg,#fffffff0,#e0eee6d4);
+  --scene-exit-gradient:var(--scene-nav-gradient);
+  --scene-button:#146653; --scene-button-ink:white;
+  --scene-button-gradient:linear-gradient(150deg,#207c68,#115a4d);
+  --scene-action-gradient:var(--scene-button-gradient);
+  --card-light:#ffffffef; --card-shade:#f4faf6dc;
+  --ready-bg:#d9f0e4; --ready-text:#105640;
+}
+#operations-root[data-palette="pine"] {
+  --scene-overlay:linear-gradient(160deg,#09231dbb,#17372d99,#091f19e0);
+  --scene-panel:#143528ce; --scene-panel-solid:#17392f;
+  --scene-button-gradient:linear-gradient(155deg,#ffe5a9,#e9aa56);
+  --scene-action-gradient:var(--scene-button-gradient);
+  --card-light:#254539ed; --card-shade:#0d291fe3;
+  --ready-bg:#235747; --ready-text:#b9f6d5;
+}
+#operations-root[data-palette="wine"] {
+  --scene-overlay:linear-gradient(160deg,#301523bf,#472233a8,#20121ee8);
+  --scene-panel:#391c29d9; --scene-panel-solid:#341c26;
+  --scene-side-gradient:linear-gradient(155deg,#20111b,#472032 72%,#522838);
+  --scene-nav-gradient:linear-gradient(125deg,#814257,#542739);
+  --scene-soft-gradient:linear-gradient(130deg,#db80842e,#44223091);
+  --scene-button:#edc68c; --scene-button-ink:#321e14;
+  --scene-button-gradient:linear-gradient(155deg,#f9e3b9,#ce9e65);
+  --scene-action-gradient:var(--scene-button-gradient);
+  --card-light:#502836eb; --card-shade:#2b1720e8;
+  --ready-bg:#23314a; --ready-text:#d5e7fa;
+}
+#operations-root[data-palette] .app-workspace {
+  background-attachment:fixed!important;
+  border-radius:0!important;
+}
+#operations-root[data-palette] .app-workspace::before {background:none}
+#operations-root[data-palette] .app-content :is(.original-flow .oc.v2,.original-report .kpi,.original-staff .card),
+#operations-root[data-palette] .original-flow .oc.v2 {
+  background:linear-gradient(135deg,var(--card-light),var(--card-shade))!important;
+  border:1px solid var(--scene-line)!important;
+  border-radius:15px!important;
+  box-shadow:inset 0 1px #ffffff21,0 3px 6px var(--scene-shadow),0 14px 30px var(--scene-shadow)!important;
+}
+#operations-root[data-palette=sage] .app-sidebar #op-tabs button,
+#operations-root[data-palette=sage] .app-sidebar .app-sidebar-meta button {color:#184739!important}
+#operations-root[data-palette=sage] .app-sidebar #op-tabs button:hover {background:#dcece3!important}
+#operations-root[data-palette=wine] .app-cafe-brand {color:#edc68c!important}
+
+#operations-root[data-palette] .original-flow .oc.v2 {
+  grid-template-columns:minmax(0,1fr)!important;
+  padding:clamp(13px,2vw,20px)!important;
+  color:var(--op-ink)!important;
+}
+#operations-root .original-flow .oc.v2 .side {
+  display:flex!important; flex-direction:row!important; align-items:center!important;
+  justify-content:flex-start!important; gap:7px!important; width:auto!important;
+  padding:0 0 10px!important; background:none!important; color:inherit!important;
+  border:0!important; border-bottom:1px solid var(--scene-line)!important;
+}
+#operations-root .original-flow .oc.v2 .side :is(small,b) {
+  color:inherit!important; font:600 22px/1.2 var(--scene-display)!important;
+  text-transform:none!important; letter-spacing:-.025em!important; overflow-wrap:anywhere;
+}
+#operations-root .original-flow .oc.v2 .side em {margin:0 0 0 auto!important}
+#operations-root .original-flow .oc.v2 .main {padding:12px 0 0!important;min-width:0}
+#operations-root .original-flow .oc.v2 .order-station {
+  background:none!important; box-shadow:none!important; border:0!important; padding:5px 0!important;
+}
+#operations-root .original-flow .oc.v2 .order-station-head {flex-wrap:wrap}
+#operations-root .original-flow .oc.v2 .order-station-head strong {letter-spacing:.08em;font-size:11px;color:var(--op-muted)}
+#operations-root .original-flow .oc.v2 .of {border-top:1px solid var(--scene-line);padding-top:12px;gap:8px;flex-wrap:wrap}
+#operations-root .original-flow .oc.v2 .of button[data-a=more] {
+  background:var(--scene-soft-gradient)!important;color:var(--op-ink)!important;border:1px solid var(--scene-line)!important
+}
+#operations-root[data-palette] .original-flow :is(.order-station.is-ready .order-station-state,.item-ready,.oc.s-ready .sl,.kc.ready .st) {
+  background:var(--ready-bg)!important; color:var(--ready-text)!important;
+  border:1px solid color-mix(in srgb,var(--ready-text) 35%,transparent)!important;
+  border-radius:7px; padding:4px 8px; font-weight:700;
+}
+#operations-root[data-palette] .original-flow .oc.s-ready .st>i {background:var(--ready-text)!important;box-shadow:0 0 0 4px var(--ready-bg)!important}
+#operations-root[data-palette=wine] .original-flow :is(.oc.s-ready .sl,.is-ready .order-station-state,.item-ready) {border-color:#8fa1b1!important}
+#operations-root[data-palette=wine] .original-flow .oc.s-ready .side {color:#f6d9a5!important}
+
+#operations-root .op-palettes button[data-palette] {
+  background:linear-gradient(140deg,var(--sample-start),var(--sample-end)),var(--sample-image) center/cover!important;
+  color:var(--sample-ink)!important; gap:10px!important;
+}
+#operations-root .op-palettes button[data-palette] :is(strong,small) {color:inherit!important;white-space:normal}
+#operations-root .op-palettes button[data-palette=pine] {--sample-start:#0c241ef5;--sample-end:#17392fb8;--sample-image:url("assets/orchard-mist-1a9abfccb5f7.webp");--sample-ink:#fff6df}
+#operations-root .op-palettes button[data-palette=wine] {--sample-start:#29151ef5;--sample-end:#502836bd;--sample-image:url("assets/bordeaux-mist-dc1e1a176014.webp");--sample-ink:#fff0da}
+#operations-root .op-palettes button[data-palette=sage] {--sample-start:#f9fffbed;--sample-end:#e1efe7cd;--sample-image:url("assets/orchard-mist-1a9abfccb5f7.webp");--sample-ink:#193b32}
+#operations-root .op-palettes button[data-palette=atelier] {--sample-start:#fffdf9ef;--sample-end:#e6eff4ba;--sample-image:url("assets/azure-mist-5f5c9bd06008.webp");--sample-ink:#243a4d}
+
+#operations-root .cafe-dock {display:none}
+@media(max-width:760px) {
+  #operations-root .app-content {padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}
+  #operations-root .cafe-dock {
+    display:flex; position:fixed; inset:auto 0 0; z-index:24;
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+    background:var(--scene-panel-solid);border-top:1px solid var(--scene-line);
+    box-shadow:0 -6px 24px var(--scene-shadow)
+  }
+  #operations-root .cafe-dock button {
+    display:grid!important; justify-items:center; align-content:center;gap:3px;
+    flex:1;min-width:0;min-height:50px;padding:4px!important;
+    font:600 11px/1.25 var(--scene-font)!important;color:var(--op-muted)!important;
+    border:none!important;background:none!important;box-shadow:none!important
+  }
+  #operations-root .cafe-dock button[aria-current=page] {color:var(--op-signal-text)!important;background:var(--scene-quiet)!important}
+  #operations-root .cafe-dock svg {width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+  body:has(dialog[open],.flow-overlay .sheet:not([hidden])) #operations-root .cafe-dock {display:none}
+}
+
+#operations-root[data-palette=wine] .original-flow .alert:has(.sp) {
+  background:linear-gradient(115deg,#23314af5,#344963d9)!important;
+  border-color:#8fa1b1!important; color:#edf5ff!important
+}
+@media(max-width:480px) {
+  #operations-root[data-palette] .original-flow .tabs:has([data-wt]) {
+    display:grid!important;grid-template-columns:1fr 1.15fr 1.6fr;gap:5px!important;
+    padding:0!important;align-items:stretch
+  }
+  #operations-root[data-palette] .original-flow .tabs button[data-wt] {
+    padding:7px 3px!important;white-space:normal!important;min-width:0!important;
+    font-size:clamp(12px,3.3vw,14px)!important;line-height:1.25!important;
+    justify-content:center;flex-wrap:wrap
+  }
+}
+
+/* Keep the same reading order in single and multi-ticket layouts. */
+#operations-root[data-palette] .original-flow .flow-grid:has(.oc.v2) {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr))!important;
+  gap:16px; align-items:start
+}
+#operations-root .original-flow .oc.v2 .of .tot:has(small) {
+  display:flex;flex:1 0 100%;align-items:center;justify-content:space-between;
+  font:700 21px/1.35 var(--scene-font)!important;margin:0 0 5px!important
+}
+#operations-root .original-flow .oc.v2 .of .tot small {font:600 14px var(--scene-font);color:var(--op-muted)}
+#operations-root .original-flow .oc.v2 .of button:is([data-a=more],[data-a=bill]) {flex:1 1 auto}
+#operations-root .original-flow .oc.v2.s-ready .order-station.is-ready .order-station-state {display:none}
+#operations-root .original-flow .oc.v2.s-ready .order-station-head {margin-bottom:3px}
+#operations-root[data-palette=wine] .original-flow .oc.v2 :is(.of .tot,.of button[data-a=more],.side b) {color:#f1cd95!important}
+#operations-root[data-palette=wine] .original-flow .oc.v2 {border-radius:9px!important;border-color:#edc68c52!important}
+#operations-root:is([data-palette=sage],[data-palette=pine]) .original-flow .oc.v2 .side :is(small,b) {font-family:var(--scene-font)!important;font-weight:750!important}
+#operations-root[data-palette] .original-flow .tabs button[data-wt]:not(.on) {
+  background:none!important;box-shadow:none!important;border-color:transparent!important;color:var(--op-ink)!important
+}
+#operations-root:is([data-palette=sage],[data-palette=wine]) .original-flow .tabs button[data-wt].on {
+  background:var(--scene-quiet)!important;box-shadow:inset 0 -3px var(--op-signal-text)!important;
+  color:var(--op-signal-text)!important;border:none!important;border-radius:0!important
+}

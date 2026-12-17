@@ -23,7 +23,7 @@ shutil.copyfile(here/'design-finish.css',out/'design-finish.css')
 from PIL import Image
 from io import BytesIO
 (out/'assets').mkdir(exist_ok=True)
-finish=(here/'design-finish.css').read_text(encoding='utf-8')
+finish=(here/'design-finish.css').read_text(encoding='utf-8')+'\n'+(here/'cafe-themes.css').read_text(encoding='utf-8')
 for asset in (here/'assets').iterdir():
     if asset.name.endswith('-mist.png'):
         encoded=BytesIO()
