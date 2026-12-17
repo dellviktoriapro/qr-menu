@@ -796,3 +796,15 @@ body.admin-mode #admin-dialog .feature-settings button.primary,
 .flow-overlay .line-notes input {width:100%;box-sizing:border-box}
 #operations-root .original-flow .oc .side b {overflow-wrap:anywhere}
 #operations-root .original-flow .oc .side b.online-code {font-size:16px;letter-spacing:0}
+
+/* Receipt preview: leave a white quiet zone for phone cameras in every theme. */
+#flow-sheetIn .receipt-codes {
+  display:flex; justify-content:center; gap:10px; margin:16px 0;
+}
+#flow-sheetIn .receipt-codes figure {
+  margin:0; width:min(44%,160px); text-align:center; font-size:13px; font-weight:600;
+}
+#flow-sheetIn .receipt-codes img {
+  display:block; box-sizing:border-box; width:100%; aspect-ratio:1; object-fit:contain;
+  padding:7px; background:white; border-radius:6px; margin-bottom:6px;
+}

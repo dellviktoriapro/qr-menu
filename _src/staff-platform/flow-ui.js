@@ -343,12 +343,57 @@ el.querySelectorAll('[data-a=accept]').forEach(b=>{const edit=document.createEle
   // A shift controls notifications, not the server permission to accept an order.
   b.disabled=false;b.onclick=async()=>{const label=b.textContent;b.disabled=true;b.textContent=ST.lang==='ru'?'Отправляем в работу…':'Đang chuyển việc…';try{const saved=await accept(b.dataset.id);if(saved)options.onRender()}finally{if(b.isConnected){b.disabled=false;b.textContent=label}}};
 });
-const printReceipt=(id,checks)=>{
+// Signed QR links expire in five minutes. Request fresh links for each bill.
+// Never substitute the person printing for the waiter who took the order.
+async function receiptCodes(orders) {
+  if (!features.receipt_qr || !options.loadReceiptProfile) return [];
+  const waiter = orders.filter(o=>o.waiter).sort((a,b)=>
+    (a.acceptedAt || a.createdAt) - (b.acceptedAt || b.createdAt))[0]?.waiter;
+  const load = async () => {
+    const profile = await options.loadReceiptProfile();
+    if (profile.cafe_id !== cafe.id) return [];
+    const member = profile.members.find(m=>m.id===waiter && m.active && !m.deleted_at);
+    const ru = ST.lang==='ru';
+    const codes = [
+      [profile.settings.payment_url, ru?'Оплата счёта':'Thanh toán'],
+      [member?.tip_url, ru?'Чаевые официанту':'Tip phục vụ']
+    ];
+    return codes.filter(([src])=>src && src.startsWith(
+      'https://vppgtrbewgqigfinknex.supabase.co/storage/v1/object/sign/restaurant-qr/'+cafe.id+'/'));
+  };
+  return Promise.race([load().catch(()=>[]), new Promise(resolve=>setTimeout(()=>resolve([]),5000))]);
+}
+
+async function addReceiptCodes(parent,codes) {
+  const doc = parent.ownerDocument;
+  const row = doc.createElement('div');
+  row.className = 'receipt-codes';
+  await Promise.all(codes.map(async ([src,label])=>{
+    const figure = doc.createElement('figure');
+    const img = doc.createElement('img');
+    const caption = doc.createElement('figcaption');
+    caption.textContent = label;
+    img.alt = label;
+    img.src = src;
+    figure.append(img,caption);
+    row.append(figure);
+    const ready = await Promise.race([
+      img.decode().then(()=>true,()=>false),
+      new Promise(resolve=>setTimeout(()=>resolve(false),5000))
+    ]);
+    if (!ready) figure.remove();
+  }));
+  if (row.childElementCount) parent.append(row);
+}
+
+const printReceipt=async(id,checks)=>{
  const bill=ST.bills[id];if(!bill)return;
  const orders=billOrders(bill.id),rows=aggItems(orders);
  const frame=document.createElement('iframe');frame.title='Чек для печати';frame.style.cssText='position:fixed;left:-10000px;top:0;width:80mm;height:100mm;border:0;opacity:0';document.body.append(frame);
  const pages=checks?receiptGroups(orders,checks):[rows];
- const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="ru"><meta charset="utf-8"><title>Чек</title><style>body{font:14px Arial,sans-serif;width:72mm;margin:0;padding:4mm;color:#111}h1{font-size:18px}li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed #999}strong{display:block;text-align:right;font-size:20px;margin-top:12px}@page{size:80mm auto;margin:0}section+section{break-before:page}.tr,.note{display:block}</style>'+pages.map((items,n)=>'<section><h1>'+esc(cafe.name)+'</h1><p>'+(bill.tableId===null?'Online ':'Стол ')+esc(bill.table)+' · '+new Date().toLocaleString('ru-RU')+'</p>'+(pages.length>1?'<h2>'+esc(t('check'))+' '+(n+1)+' / '+pages.length+'</h2>':'')+'<ul>'+items.map(billLine).join('')+'</ul><strong>'+vnd(tot({items}))+'</strong></section>').join('')+'</html>');doc.close();
+ const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="ru"><meta charset="utf-8"><title>Чек</title><style>ul{padding:0}.receipt-codes{display:flex;justify-content:center;gap:2mm;margin-top:4mm;break-inside:avoid}figure{margin:0;width:35mm;text-align:center;font:bold 11px Arial}figure img{display:block;width:31mm;height:31mm;object-fit:contain;margin:0 auto 1mm}body{font:14px Arial,sans-serif;width:72mm;margin:0;padding:4mm;color:#111}h1{font-size:18px}li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed #999}strong{display:block;text-align:right;font-size:20px;margin-top:12px}@page{size:80mm auto;margin:0}section+section{break-before:page}.tr,.note{display:block}</style>'+pages.map((items,n)=>'<section><h1>'+esc(cafe.name)+'</h1><p>'+(bill.tableId===null?'Online ':'Стол ')+esc(bill.table)+' · '+new Date().toLocaleString('ru-RU')+'</p>'+(pages.length>1?'<h2>'+esc(t('check'))+' '+(n+1)+' / '+pages.length+'</h2>':'')+'<ul>'+items.map(billLine).join('')+'</ul><strong>'+vnd(tot({items}))+'</strong></section>').join('')+'</html>');doc.close();
+ const codes=await receiptCodes(orders);
+ await Promise.all(Array.from(doc.querySelectorAll('section'),page=>addReceiptCodes(page,codes)));
  frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),60000);
 };
 el.querySelectorAll('[data-print-bill]').forEach(button=>button.onclick=()=>printReceipt(button.dataset.printBill));
@@ -433,6 +478,7 @@ function previewBill(id, checks) {
   panel.innerHTML = `<h2>${bill.tableId===null?'Online · ':ru?'Счёт · стол ':'Hóa đơn · bàn '}${esc(bill.table)}</h2>
     ${receiptSummary(orders, checks)}
     <div class="btot"><strong>${vnd(billTotal(id))}</strong></div>
+    <div data-receipt-footer></div>
     <p role="alert" id="issue-error" hidden></p>
     <div class="bill-issue-actions">
       <button type="button" class="btn ghost" id="split-start">${checks?(ru?'✎ Изменить чеки':'✎ Sửa phiếu'):(ru?'Разделить счёт':'Tách hóa đơn')}</button>
@@ -442,6 +488,8 @@ function previewBill(id, checks) {
     </div>`;
   $('sheet').hidden = false;
   panel.scrollTop = 0;
+  const footer = panel.querySelector('[data-receipt-footer]');
+  receiptCodes(orders).then(codes=>footer.isConnected && addReceiptCodes(footer,codes));
   if(orders.reduce((total,o)=>total+(o.items||[]).reduce((n,i)=>n+i.qty,0),0)<2)panel.querySelector('#split-start').hidden=true;
   panel.querySelector('#split-start').onclick = () => splitEditor(bill, orders, checks);
   if (features.split===false) panel.querySelector('#split-start').hidden=true;
@@ -462,7 +510,7 @@ function previewBill(id, checks) {
       }
       const mode = options.onPrintReceipt ? await options.onPrintReceipt(id,r) : 'browser';
       if (mode===false) return;
-      if (mode==='browser') printReceipt(id, checks);
+      if (mode==='browser') await printReceipt(id, checks);
       closeEditor();
       options.onRender();
     } finally { buttons.forEach(b=>b.disabled=false); }

@@ -79,6 +79,7 @@ function previewBill(id, checks) {
   panel.innerHTML = `<h2>${bill.tableId===null?'Online · ':ru?'Счёт · стол ':'Hóa đơn · bàn '}${esc(bill.table)}</h2>
     ${receiptSummary(orders, checks)}
     <div class="btot"><strong>${vnd(billTotal(id))}</strong></div>
+    <div data-receipt-footer></div>
     <p role="alert" id="issue-error" hidden></p>
     <div class="bill-issue-actions">
       <button type="button" class="btn ghost" id="split-start">${checks?(ru?'✎ Изменить чеки':'✎ Sửa phiếu'):(ru?'Разделить счёт':'Tách hóa đơn')}</button>
@@ -88,6 +89,8 @@ function previewBill(id, checks) {
     </div>`;
   $('sheet').hidden = false;
   panel.scrollTop = 0;
+  const footer = panel.querySelector('[data-receipt-footer]');
+  receiptCodes(orders).then(codes=>footer.isConnected && addReceiptCodes(footer,codes));
   if(orders.reduce((total,o)=>total+(o.items||[]).reduce((n,i)=>n+i.qty,0),0)<2)panel.querySelector('#split-start').hidden=true;
   panel.querySelector('#split-start').onclick = () => splitEditor(bill, orders, checks);
   if (features.split===false) panel.querySelector('#split-start').hidden=true;
@@ -108,7 +111,7 @@ function previewBill(id, checks) {
       }
       const mode = options.onPrintReceipt ? await options.onPrintReceipt(id,r) : 'browser';
       if (mode===false) return;
-      if (mode==='browser') printReceipt(id, checks);
+      if (mode==='browser') await printReceipt(id, checks);
       closeEditor();
       options.onRender();
     } finally { buttons.forEach(b=>b.disabled=false); }

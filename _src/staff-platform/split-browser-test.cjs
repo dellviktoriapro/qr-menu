@@ -8,6 +8,13 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
   page.setDefaultTimeout(3000);
   page.on('pageerror',e=>console.error(e.message));
   await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<div id="operations-root"><div id="op-content"></div></div>'}));
+  await page.addInitScript(()=>{
+    window.print=()=>parent.printed=Array.from(document.querySelectorAll('section'),section=>
+      Array.from(section.querySelectorAll('figcaption'),caption=>caption.textContent));
+  });
+  await page.route('https://vppgtrbewgqigfinknex.supabase.co/**',route=>route.fulfill({
+    contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50"/></svg>'
+  }));
   await page.goto('https://fixture.invalid/');
   for(const name of ['admin','fonts','operations','platform-shell','report','staff','guest-incoming','flow','design-finish'])await page.addStyleTag({path:'app/'+name+'.css'});
   for(const name of ['palettes','operations-core','full-state','flow-contract','date-range','flow-ui','dialog-controls'])await page.addScriptTag({path:'app/'+name+'.js'});
@@ -16,10 +23,15 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
 applyPalette()}`});
   await page.evaluate(()=>{
    const now=new Date().toISOString(),me={id:'w',name:'Иван',role:'waiter',active:true},cafe={id:'c',name:'Кафе',currency:'VND'};
-   const snapshot={cafe,me,server_at:now,staff:[me],menu:[],tables:[],shifts:{w:true},checks:[{id:'ck',bill_id:'bill',label:'Общий счёт'}],
+   const snapshot={features:{receipt_qr:innerWidth!==1280},cafe,me,server_at:now,staff:[me],menu:[],tables:[],shifts:{w:true},checks:[{id:'ck',bill_id:'bill',label:'Общий счёт'}],
     bills:[{id:'bill',table_id:null,status:'open',version:0,opened_at:now}],
     orders:[{id:'ord',number:1,bill_id:'bill',check_id:'ck',waiter_id:'w',status:'cooking',created_at:now,sent_at:now,items:[{id:'line',quantity:2,station:'kitchen',name_snapshot:{ru:'Филе с овощами',vi:'Cá'},unit_price_minor:150000},{id:'drink',quantity:1,station:'bar',name_snapshot:{ru:'Чай',vi:'Trà'},unit_price_minor:30000}]}]};
-   const render=()=>staffFlow.render(document.getElementById('op-content'),{snapshot,cafe,screen:'orders',headerManaged:true,lang:'ru',incoming:[],services:[],onRender:render,onIssueBill:async body=>{window.sent=body;return false}});
+   const render=()=>staffFlow.render(document.getElementById('op-content'),{snapshot,cafe,screen:'orders',headerManaged:true,lang:'ru',incoming:[],services:[],onRender:render,
+    loadReceiptProfile:async()=>{
+     const base='https://vppgtrbewgqigfinknex.supabase.co/storage/v1/object/sign/restaurant-qr/c/';
+     return {cafe_id:'c',members:[{...me,tip_url:innerWidth===320?'':base+'tip'}],settings:{payment_url:base+'pay'}};
+    },
+    onIssueBill:async body=>{window.sent=body;return !!window.retry}});
    render();
   });
   const click=s=>page.locator(s).first().click();
@@ -43,7 +55,11 @@ applyPalette()}`});
   await click('#issue-bill-ok');
   const body=await page.evaluate(()=>window.sent);
   assert.deepEqual(body.split_checks.map(g=>g.reduce((n,i)=>n+i.qty*i.price,0)),[150000,180000]);
-  await click('.dismiss-x');
+  await page.evaluate(()=>window.retry=true);
+  await click('#issue-bill-ok');
+  await page.waitForFunction(()=>window.printed);
+  const labels=width===1280?[]:width===320?['Оплата счёта']:['Оплата счёта','Чаевые официанту'];
+  assert.deepEqual(await page.evaluate(()=>window.printed),[labels,labels]);
   assert(await page.isHidden('#flow-sheet'));
   console.log('PASS mobile/desktop split',width);
   await page.close();
