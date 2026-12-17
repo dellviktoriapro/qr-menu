@@ -32,4 +32,32 @@ const legacy='00000000-0000-4000-8000-000000000080';await db.query("insert into 
 const leg=await db.query('select public.rp_prepare_incoming($1,$2,$3) result',[c,'00000000-0000-4000-8000-000000000081',JSON.stringify({submission_id:legacy,table:'15',comment:'Legacy staff comment',wishes:['nosugar'],checks:[{items:[{note:'Staff legacy note'}]}]})]);const lrow=(await db.query('select comment,wishes from public.rp_orders where id=$1',[leg.rows[0].result.order_ids[0]])).rows[0];if(lrow.comment!=='Legacy staff comment'||!lrow.wishes.includes('nosugar'))throw Error('Legacy notes lost');console.log('PASS legacy table orders keep staff global comments and tags');
 
 await db.exec(fs.readFileSync('supabase/migrations/20261124093649_issue_and_close_bill.sql','utf8'));const toClose=(await db.query('select id,version from public.rp_bills where status=$1 limit 1',['open'])).rows[0];const payBefore=(await db.query('select count(*)::int n from public.rp_payments')).rows[0].n;const closeR='00000000-0000-4000-8000-000000000099',closeBody=JSON.stringify({bill_id:toClose.id,version:toClose.version});await db.query('select public.rp_bill_issue($1,$2,$3)',[c,closeR,closeBody]);await db.query('select public.rp_bill_issue($1,$2,$3)',[c,closeR,closeBody]);if((await db.query('select status from public.rp_bills where id=$1',[toClose.id])).rows[0].status!=='closed')throw Error('Issue did not close bill');if((await db.query('select count(*)::int n from public.rp_payments')).rows[0].n!==payBefore)throw Error('Issue fabricated a payment');console.log('PASS issue closes cooking bill, retry is idempotent, no fabricated payment');
+await db.exec(fs.readFileSync('supabase/migrations/20261216000200_online_without_table.sql','utf8'));
+for(let n=0;n<2;n++){
+ const submission_id=crypto.randomUUID();
+ await db.query('select public.rp_web_submit($1,$2,$3,$4,$5)', ['sun-sea',submission_id,'online','+84901234567',items]);
+ await db.query('select public.rp_prepare_incoming($1,$2,$3)',[c,crypto.randomUUID(),{submission_id,table:'',checks:[{items:[{note:''}]}]}]);
+}
+const remote=(await db.query('select id from public.rp_bills where table_id is null')).rows;
+if(remote.length!==2)throw Error('Online visits merged');
+await db.query("select rp_private.command($1,$2,'order_create',$3)",[c,crypto.randomUUID(),{online_bill:remote[0].id,items:JSON.parse(items),send:true}]);
+if((await db.query('select id from public.rp_orders where bill_id=$1',[remote[0].id])).rows.length!==2)throw Error('Reorder detached');
+console.log('PASS independent online bills and reorder without table');
+await db.exec('create or replace function rp_private.require_admin() returns void language plpgsql as $$begin return; end$$;');
+await db.exec(fs.readFileSync('supabase/migrations/20261216000300_cafe_features.sql','utf8'));
+const config=(await db.query('select public.rp_admin_features($1) f',[c])).rows[0].f;
+for(const patch of [{online:false},{until_day:'2020-01-01'},{enabled:false},{enabled:true}]){
+ const saved=await db.query('select public.rp_admin_features($1,$2) f',[c,{...config,...patch}]);
+ config.revision=saved.rows[0].f.revision;
+ const send=()=>db.query('select public.rp_web_submit($1,$2,$3,$4,$5)', ['sun-sea',crypto.randomUUID(),'online','+84901234567',items]);
+ if(patch.enabled===true)await send();
+ else await require('node:assert/strict').rejects(send(),/ONLINE_DISABLED|SUBSCRIPTION_INACTIVE/);
+}
+console.log('PASS feature toggles, expiry, restore');
+await db.exec(fs.readFileSync('supabase/migrations/20261216000400_chez_online.sql','utf8'));
+await db.query("update public.rp_cafes set slug='chez-oanh-test' where id=$1",[c]);
+const catalog=(await db.query("select public.rp_web_menu('chez-oanh-test') m")).rows[0].m;
+if(!catalog.items.length)throw Error('Missing Chez menu');
+await db.query('select public.rp_web_submit($1,$2,$3,$4,$5)', ['chez-oanh-test',crypto.randomUUID(),'online','+84901234568',items]);
+console.log('PASS Chez online orders');
 console.log('PASS local PostgreSQL web order, same-request retry, assigned role switch');await db.close()})().catch(e=>{console.error(e.message);process.exitCode=1});

@@ -714,3 +714,45 @@ body.admin-mode #admin-dialog [data-close]{display:block;width:100%;min-height:4
 #operation-dialog .incoming-note-line .incoming-notes summary::-webkit-details-marker{display:none}
 #operation-dialog .incoming-menu-picker summary,#operation-dialog .incoming-note-tags button,#operation-dialog .incoming-menu-picker button{background:transparent!important;color:var(--op-ink)!important;border:1px solid var(--op-line)!important;box-shadow:none!important}
 @media(max-width:600px){#operations-root .original-staff .payqr{display:flex;flex-direction:column;align-items:stretch;gap:14px}#operations-root .original-staff .payqr .qrt{width:100%;min-width:0}#operations-root .original-staff .payqr .row,#operations-root .original-staff .payqr .upl{max-width:100%;min-width:0}#operations-root .original-staff input[type=file]{width:100%;max-width:100%;font-size:12px}}
+.flow-overlay .split-tabs {display:flex;gap:8px;flex-wrap:wrap;margin-block:10px}
+.flow-overlay .split-tabs button {min-height:44px;white-space:normal;max-width:100%}
+.flow-overlay .split-tabs [aria-pressed=true] {outline:2px solid currentColor;outline-offset:-2px}
+.flow-overlay .split-row {display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;gap:8px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.flow-overlay .split-row [data-add] {background:none;color:inherit;text-align:left;border:0;box-shadow:none;font:inherit;overflow-wrap:anywhere;padding:12px 0;min-height:48px}
+.flow-overlay .split-row small {display:block;margin-top:5px}
+.flow-overlay .split-row [data-minus] {padding:0;min-height:44px}
+.flow-overlay .split-editor button:disabled {opacity:.55;cursor:default}
+.flow-overlay .split-footer {padding-top:14px}
+.flow-overlay .bill-issue-actions {display:flex;flex-wrap:wrap;gap:8px}
+#admin-dialog .feature-settings {display:grid;gap:10px}
+#admin-dialog .feature-settings label {display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:38px}
+#admin-dialog .feature-settings input[type=checkbox] {width:20px;height:20px;min-height:0;margin:0;accent-color:var(--design-accent,#cfa269)}
+#admin-dialog .feature-settings input[type=date] {max-width:100%;width:auto}
+#admin-dialog .feature-settings small {line-height:1.5}
+#operations-root .original-staff .payqr label.upl {position:relative;display:inline-flex;align-items:center;justify-content:center;white-space:normal;overflow-wrap:anywhere;min-height:44px;cursor:pointer}
+#operations-root .original-staff .payqr label.upl input[type=file] {position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer}
+#operations-root .original-staff .payqr label.upl:focus-within {outline:2px solid currentColor}
+.flow-overlay .bill-issue-actions button {white-space:normal;min-height:44px;max-width:100%}
+.flow-overlay .split-editor h2 {overflow-wrap:anywhere}
+.flow-overlay .sheetin > .dismiss-x {align-self:flex-end;margin-bottom:-42px!important}
+.flow-overlay .sheetin:has(> .dismiss-x) :is(h2,.split-editor h2) {padding-right:48px;min-height:42px;display:flex;align-items:center;margin:0;font-size:clamp(19px,5.5vw,24px)}
+.flow-overlay .split-editor {font:15px/1.4 Manrope,Arial,sans-serif;min-width:0}
+.flow-overlay .split-editor p {margin:12px 0;color:var(--op-muted);font-size:14px}
+.flow-overlay .split-editor button {font-family:inherit!important}
+.flow-overlay .split-editor .split-row [data-add] {background:transparent!important;border:0!important;box-shadow:none!important;padding:11px 0!important;color:var(--design-ink)!important;text-align:left!important}
+.flow-overlay .split-editor .split-row [data-add][aria-disabled=true] {opacity:.88!important;cursor:default}
+.flow-overlay .split-editor [hidden] {display:none!important}
+.flow-overlay .split-editor .split-tabs [aria-pressed=true],.flow-overlay .split-editor [data-done]:enabled {background:var(--design-block2)!important;color:var(--design-block2Ink)!important;outline:none}
+.flow-overlay .split-editor .split-tabs {align-items:stretch}
+.flow-overlay .split-editor .split-tabs button {font-size:14px!important}
+.flow-overlay .split-editor .split-row [data-minus]:disabled {opacity:.42}
+.flow-overlay .oc .side b {overflow-wrap:anywhere}
+@media(max-width:500px){
+ .flow-overlay .split-tabs button {flex:1 1 110px;padding:8px}
+ .flow-overlay .bill-issue-actions button {flex:1 1 130px}
+}
+.flow-overlay .edl details.line-notes {grid-column:1/-1;min-width:0;width:100%}
+.flow-overlay .line-notes summary {cursor:pointer;min-height:36px;line-height:36px;list-style:none;color:inherit}
+.flow-overlay .line-notes input {width:100%;box-sizing:border-box}
+#operations-root .original-flow .oc .side b {overflow-wrap:anywhere}
+#operations-root .original-flow .oc .side b.online-code {font-size:16px;letter-spacing:0}

@@ -3,7 +3,7 @@
 const hash=new URLSearchParams(location.hash.slice(1)),incoming=hash.get('table'),valid=x=>/^[a-f0-9]{64}$/.test(x||'');
 let visitSecret=null,serverRows=[],hasLive=false,serverQuotes=[],polling=false,serviceQueue=null,serviceContext=null,publicData={},lastContext=0,serviceSending=false,allowNewVisit=valid(incoming);
 let token=valid(incoming)?incoming:sessionStorage.getItem('rp_chez_table'),testTable=!valid(incoming)&&!valid(sessionStorage.getItem('rp_chez_table'))?sessionStorage.getItem('rp_chez_test_table')||'':'',context=null,outbox=null,working=false;
-if(testTable)allowNewVisit=true;
+testTable='';
 if(valid(incoming)){sessionStorage.setItem('rp_chez_table',incoming);history.replaceState(null,'',location.pathname+location.search)}
 const api=guestApi.create(),random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
 const ui=()=>lang==='ru'?{scan:'Отсканируйте QR на столе, чтобы отправить заказ.',wait:'Отправляем заказ…',saved:'Заказ сохранён на сервере. Официант его увидит.',retry:'Повторить отправку',back:'Вернуться к меню',pay:'Обратитесь к официанту для оплаты или запроса счёта. Оплата здесь автоматически не подтверждается.'}:lang==='vi'?{scan:'Quét mã QR trên bàn để gửi món.',wait:'Đang gửi…',saved:'Đã lưu đơn trên máy chủ. Nhân viên sẽ nhận được.',retry:'Thử lại',back:'Về thực đơn',pay:'Vui lòng liên hệ nhân viên để thanh toán hoặc yêu cầu hóa đơn.'}:{scan:'Scan the QR on your table to send your order.',wait:'Sending your order…',saved:'Your order is saved on the server for your waiter.',retry:'Retry sending',back:'Back to menu',pay:'Please contact your waiter for payment or the bill. Payment is not confirmed here.'};
@@ -37,8 +37,71 @@ const sync=document.createElement('p');sync.hidden=true;sync.style.cssText='padd
 async function poll(){if(polling||!context||!visitSecret||document.hidden)return;polling=true;try{const ids=JSON.parse(sessionStorage.getItem(requestKey())||'[]');const data=await Promise.all(ids.map(id=>api.status(visitSecret,id)));if(Date.now()-lastContext>15000){const next=await api.context(visitSecret);applyServiceContext(next);if(loadStop()&&lang)render();if(next.closed&&hasLive&&lang)askReview();}hasLive=data.some(g=>!g.closed&&!g.rejected);serverQuotes=data.filter(g=>!g.closed&&!g.rejected).flatMap(g=>g.checks||[]);serverRows=data.filter(g=>!g.rejected&&!g.closed).flatMap(g=>g.accepted?(g.states||[]).map(o=>({st:o.status,w:o.waiter,no:o.number,ck:o.check,at:Date.parse(g.created_at)})):(g.checks||[]).map(c=>({st:'new',w:'',no:'',ck:c.label,at:Date.parse(g.created_at)})));sync.hidden=!data.some(g=>g.rejected);if(!sync.hidden)sync.textContent=lang==='ru'?'Заказ отклонён. Уточните причину у официанта.':lang==='vi'?'Đơn đã bị từ chối. Vui lòng hỏi nhân viên.':'Your order was declined. Please contact your waiter.';if(lang){renderBar();if(!$('tbl').hidden)renderTbl()}}catch{sync.hidden=false;sync.textContent=lang==='ru'?'Нет связи с сервером. Показанный статус может быть устаревшим.':lang==='vi'?'Mất kết nối. Trạng thái có thể chưa được cập nhật.':'Connection lost. The displayed status may be outdated.'}finally{polling=false}}
 setInterval(poll,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 
-openPick=()=>{const labels=lang==='vi'?['Số bàn','Nhập số bàn','Tiếp tục']:lang==='en'?['Table number','Enter table number','Continue']:['Номер стола','Введите номер стола','Продолжить'];$('tpickH').textContent=labels[0];$('tpickS').textContent=labels[1];$('tgrid').innerHTML='<form id="guest-test-table-form" style="display:flex;gap:10px;flex-wrap:wrap;width:100%"><input id="guest-test-table-input" type="number" inputmode="numeric" min="1" max="999" step="1" required aria-label="'+labels[0]+'" style="flex:1;min-width:130px;padding:13px;border-radius:10px;border:1px solid #b8a98b;font:inherit" value="'+(testTable||'')+'"><button type="submit" style="padding:13px 20px;border-radius:10px;background:#243b2a;color:white;border:0;font:inherit">'+labels[2]+'</button></form>';$('guest-test-table-form').onsubmit=e=>{e.preventDefault();const number=$('guest-test-table-input').value.trim();if(!/^[1-9][0-9]{0,2}$/.test(number)){show(guestApi.message(Error('TEST_TABLE_UNAVAILABLE')));return}if(number!==testTable){context=null;outbox=null;visitSecret=null;allowNewVisit=true}testTable=number;sessionStorage.setItem('rp_chez_test_table',number);$('tpick').hidden=true;sendOrder()};$('tpick').hidden=false;$('guest-test-table-input').focus()};
-sendOrder=async()=>{if(working)return;if(!valid(token)&&!/^[1-9][0-9]{0,2}$/.test(testTable)){openPick();return}working=true;let request;try{show(ui().wait);await connect();request=outbox.pending();if(!request){if(!allTotals().n){d.close();return}const note=WISH.filter(w=>wish[w.k]).map(w=>w.vi).join('; ');const checks=allCarts().map(([name,c])=>({label:name||'Общий счёт',items:totals(c).L.map(l=>({key:'chez|'+(Array.isArray(l.it[5])?l.k:l.k.split('|').slice(0,2).join('|')),cart_key:l.k,quantity:l.q,note:guestLineOptions.note(lineNotes[notesId(name,l.k)])||note}))})).filter(c=>c.items.length);request=outbox.prepare(checks,lang||'ru')}await outbox.send();
+// Non-table visits share the web-order endpoint. A table QR stays on the signed guest flow.
+const remoteKey='chez_online_request';
+async function webRpc(method,body){
+ const response=await fetch('https://vppgtrbewgqigfinknex.supabase.co/rest/v1/rpc/'+method,{
+  method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_02aoSyGU3H5SXUbsqwzeow_TyaxYKtq'},body:JSON.stringify(body)
+ });
+ const result=await response.json();
+ if(!response.ok)throw Error(result.message||'NETWORK');
+ return result;
+}
+function openRemote(){
+ const ru=lang==='ru',vi=lang==='vi';
+ const dialog=document.createElement('dialog');
+ dialog.style.cssText='box-sizing:border-box;width:min(420px,92vw);padding:20px;background:#211c16;color:#fff7ea;border:1px solid #725737';
+ dialog.innerHTML=`<h3>${ru?'Заказать онлайн':vi?'Đặt món trực tuyến':'Order online'}</h3>
+ <form><label>${ru?'Телефон для связи':vi?'Số điện thoại':'Phone number'}
+ <input type="tel" required autocomplete="tel" placeholder="+84 90 123 45 67" maxlength="25" style="width:100%;box-sizing:border-box;margin:12px 0;padding:12px;font:inherit"></label>
+ <p role="status"></p><button type="submit" style="padding:14px;background:#f4b55d;color:#211c16;font-weight:bold">${ru?'Отправить заказ':vi?'Gửi đơn':'Send order'}</button></form>`;
+ dialog.addEventListener('cancel',e=>{if(dialog.getAttribute('aria-busy')==='true')e.preventDefault()});
+ document.body.append(dialog);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ const input=dialog.querySelector('input'),msg=dialog.querySelector('p'),submit=dialog.querySelector('[type=submit]');
+ const previous=JSON.parse(sessionStorage.getItem(remoteKey)||'null');
+ if(previous){
+  input.value=previous.body.phone;input.readOnly=true;
+  submit.textContent=ru?'Повторить отправку предыдущего заказа':'Retry previous order';
+ }
+ dialog.querySelector('form').onsubmit=async e=>{
+  e.preventDefault();
+  const phone=input.value.replace(/[ ()-]/g,'');
+  if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){msg.textContent=ru?'Укажите телефон с кодом страны':'Include country code (+84)';return}
+  submit.disabled=true;
+  dialog.setAttribute('aria-busy','true');
+  try{
+   let request=JSON.parse(sessionStorage.getItem(remoteKey)||'null');
+   if(!request){
+    const slug='chez-oanh-test',menu=await webRpc('rp_web_menu',{slug});
+    const quantities={};
+    const items=allCarts().flatMap(([group,contents])=>totals(contents).L.map(l=>{
+     const key='chez|'+(Array.isArray(l.it[5])?l.k:l.k.split('|').slice(0,2).join('|'));
+     const item=menu?.items?.find(m=>m.key===key&&m.price===l.p);
+     if(!item)throw Error('ITEM_OR_PRICE_CHANGED');
+     quantities[l.k]=(quantities[l.k]||0)+l.q;
+     return {id:item.id,price:l.p,quantity:l.q,note:guestLineOptions.note(lineNotes[notesId(group,l.k)])};
+    }));
+    request={body:{slug,r:crypto.randomUUID(),channel:'online',phone,items},quantities};
+    sessionStorage.setItem(remoteKey,JSON.stringify(request));
+   }
+   if(!(await webRpc('rp_web_submit',request.body))?.ok)throw Error('NETWORK');
+   sessionStorage.removeItem(remoteKey);
+   for(const [k,n] of Object.entries(request.quantities)){
+    if(cart[k]>n)cart[k]-=n;else {delete cart[k];delete lineNotes[notesId('',k)]}
+   }
+   saveNotes();save();$('sheet').hidden=true;render();dialog.close();show(ui().saved);
+  }catch(err){
+   const definitive=/ITEM_OR_PRICE_CHANGED|INVALID_|ONLINE_DISABLED|SUBSCRIPTION_INACTIVE|RATE_LIMIT/.test(err.message);
+   if(definitive){sessionStorage.removeItem(remoteKey);input.readOnly=false}
+   msg.textContent=definitive?(ru?'Заказ не принят. Проверьте доступность блюд и обратитесь в кафе.':'Order unavailable. Contact the café.'):(ru?'Нет подтверждения. Повторите отправку.':'No confirmation. Please retry.');
+  }finally{submit.disabled=false;dialog.removeAttribute('aria-busy')}
+ };
+ dialog.showModal();
+}
+
+openPick=()=>valid(token)?sendOrder():openRemote();
+sendOrder=async()=>{if(working)return;if(!valid(token)){openRemote();return}working=true;let request;try{show(ui().wait);await connect();request=outbox.pending();if(!request){if(!allTotals().n){d.close();return}const note=WISH.filter(w=>wish[w.k]).map(w=>w.vi).join('; ');const checks=allCarts().map(([name,c])=>({label:name||'Общий счёт',items:totals(c).L.map(l=>({key:'chez|'+(Array.isArray(l.it[5])?l.k:l.k.split('|').slice(0,2).join('|')),cart_key:l.k,quantity:l.q,note:guestLineOptions.note(lineNotes[notesId(name,l.k)])||note}))})).filter(c=>c.items.length);request=outbox.prepare(checks,lang||'ru')}await outbox.send();
  const applied=CK.serverApplied||{};if(!applied[request.request_id]){for(const c of request.checks){const entry=allCarts().find(([name])=>(name||'Общий счёт')===c.label);if(entry)for(const i of c.items){const k=i.cart_key||i.key.slice(5);const n=Math.max(0,Number(entry[1][k]||0)-i.quantity);if(n)entry[1][k]=n;else delete entry[1][k]}guestMark('ord',0,c.label==='Общий счёт'?'':c.label)}wish={};CK.serverApplied={...applied,[request.request_id]:true};CK.serverCommon=structuredClone(cart);save();const recorded=JSON.parse(ls.get('co_ck')||'null');if(!recorded?.serverApplied?.[request.request_id])throw Error('CART_STORAGE_FAILED')}else if(!SPLIT()&&CK.serverCommon){cart=structuredClone(CK.serverCommon);save()}for(const ck of request.checks)for(const i of ck.items)delete lineNotes[notesId(ck.label,i.cart_key||i.key.slice(5))];saveNotes();remember(request.request_id);outbox.acknowledge(request.request_id);poll();$('sheet').hidden=true;render();show(ui().saved);
 }catch(e){if(e.message==='ITEM_UNAVAILABLE'&&request)outbox.discardRejected(request.request_id,e.message);show(error(e),!!pending())}finally{working=false;retry.disabled=false}};
 // Keep the original translated payment/tip sheets. Replace only their transport.

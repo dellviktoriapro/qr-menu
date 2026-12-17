@@ -85,7 +85,8 @@ def versioned(match):
     digest=hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
     return f'{match.group("prefix")}{name}?v={digest}"'
 
-html=(out/'index.html').read_text(encoding='utf-8')
+shutil.copyfile(here/'dialog-controls.js',out/'dialog-controls.js')
+html=(out/'index.html').read_text(encoding='utf-8').replace('</body>','<script src="dialog-controls.js"></script></body>')
 html=re.sub(r'(?P<prefix>(?:src|href)=")(?P<name>[a-z0-9-]+\.(?:js|css))(?:\?[^\"]*)?"',versioned,html)
 (out/'index.html').write_text(html,encoding='utf-8')
 
@@ -109,3 +110,10 @@ import zipfile
 with zipfile.ZipFile(out/'print-bridge.zip','w',zipfile.ZIP_DEFLATED) as bundle:
     for filename in ['package.json','package-lock.json','START-WINDOWS.cmd','bridge.cjs','receipt.cjs','numbers.json','config.example.json','README.txt']:
         bundle.write(here/'printer-bridge'/filename,filename)
+
+for venue,page in [('sun-sea','index.html'),('sun-sea','test-order.html'),('chez-oanh','index.html')]:
+    dest=here.parents[1]/venue/page
+    text=dest.read_text(encoding='utf8')
+    text=re.sub(r'<script src="../app/dialog-controls.js[^"]*"></script>','',text)
+    version=hashlib.sha256((here/'dialog-controls.js').read_bytes()).hexdigest()[:12]
+    dest.write_text(text.replace('</body>',f'<script src="../app/dialog-controls.js?v={version}"></script></body>'),encoding='utf8')

@@ -13,4 +13,20 @@ let before=await stats();assert.equal(before.orders,1);assert.equal(before.order
 let h=(await db.query('select public.rp_bill_history($1,$2) r',[c,'2026-11-06'])).rows[0].r;assert.equal(h.bills.length,1);assert.equal(h.orders.length,1);assert.ok(h.bills[0].reviewed_at);assert.equal(h.days[0].day,'2026-11-06');
 await db.query('update public.rp_bills set deleted_at=now() where id=$1',[b]);let after=await stats();for(const key of ['orders','order_amount','closed_bills','recorded_payments'])assert.equal(after[key],0,key);assert.equal((await admin()).orders,0);assert.equal((await admin()).payments,0);
 h=(await db.query('select public.rp_bill_history($1,$2) r',[c,'2026-11-06'])).rows[0].r;assert.ok(h.bills[0].deleted_at);assert.equal(h.days[0].count,0);await db.query('update public.rp_bills set deleted_at=null where id=$1',[b]);assert.equal((await stats()).order_amount,before.order_amount);assert.equal((await admin()).orders,1);
-await db.query("select set_config('request.jwt.claim.sub',$1,false)",['00000000-0000-4000-8000-000000000012']);await assert.rejects(()=>db.query('select public.rp_bill_history($1,null)',[c]));console.log('PASS bill history/stats: reviewed retained by local date, deleted removed from every total/admin summary, restore restores totals, waiter denied');await db.close();})().catch(e=>{console.error(e);process.exitCode=1});
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",['00000000-0000-4000-8000-000000000012']);await assert.rejects(()=>db.query('select public.rp_bill_history($1,null)',[c]));for(const file of ['20261124093649_issue_and_close_bill.sql','20261216000100_split_checks.sql'])
+  await db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'));
+await db.query("update public.rp_bills set status='open',closed_at=null where id=$1",[b]);
+const item=(await db.query('select id, unit_price_minor as price from public.rp_order_items where cancelled_at is null limit 1')).rows[0];
+const line={...item,qty:1}, request=crypto.randomUUID();
+const issue=parts=>db.query('select public.rp_bill_issue_split($1,$2,$3)',[c,request,{bill_id:b,version:0,split_checks:parts}]);
+for(const invalid of [[[line],[]],[[line],[{...line,qty:2}]],[[line],[{...line,price:1}]],[[line],[{...line,id:crypto.randomUUID()}]]])
+  await assert.rejects(issue(invalid),/INVALID_SPLIT|SPLIT_MISMATCH/);
+assert.equal((await db.query('select status from public.rp_bills where id=$1',[b])).rows[0].status,'open');
+const parts=[[line],[line]];
+await issue(parts);
+await issue(parts);
+const saved=(await db.query('select status,split_checks from public.rp_bills where id=$1',[b])).rows[0];
+assert.equal(saved.status,'closed');
+assert.deepEqual(saved.split_checks,parts);
+console.log('PASS split: rollback, quantities, prices, unrelated lines, retry, one closed parent');
+console.log('PASS bill history/stats: reviewed retained by local date, deleted removed from every total/admin summary, restore restores totals, waiter denied');await db.close();})().catch(e=>{console.error(e);process.exitCode=1});

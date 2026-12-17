@@ -797,7 +797,13 @@ try{wish=JSON.parse(ls.get("co_wish")||"{}")||{}}catch(e){wish={}}
 let CK={mode:"",names:[],act:"",carts:{},at:0};
 try{const c=JSON.parse(ls.get("co_ck")||"null");if(c&&c.at&&Date.now()-c.at<6*3600e3)CK=c}catch(e){}
 const SPLIT=()=>CK.mode==="split";
-if(SPLIT())cart=CK.carts[CK.act]||(CK.carts[CK.act]={});
+if(SPLIT()){
+  // Consolidate saved quantities before retiring the guest split UI.
+  cart={};
+  for(const group of Object.values(CK.carts))for(const [key,qty] of Object.entries(group))cart[key]=(cart[key]||0)+qty;
+  CK={mode:"one",names:[],act:"",carts:{},at:Date.now(),serverApplied:CK.serverApplied||{}};
+  ls.set("co_cart",JSON.stringify(cart));ls.set("co_ck",JSON.stringify(CK));
+}
 const save=()=>{if(SPLIT())CK.carts[CK.act]=cart;CK.at=Date.now();ls.set("co_ck",JSON.stringify(CK));ls.set("co_cart",JSON.stringify(SPLIT()?{}:cart));ls.set("co_wish",JSON.stringify(wish))};
 /* [name, cart] for every check; one unnamed entry when the table pays together */
 const allCarts=()=>SPLIT()?CK.names.map(n=>[n,n===CK.act?cart:(CK.carts[n]||{})]):[["",cart]];
@@ -907,7 +913,7 @@ function liveHTML(){const t=T[lang],L=liveOrders();const sent=billState()&&!L.le
 function renderTbl(){$("tblL").innerHTML=liveHTML();const t=T[lang],bs=billState(),sp=SPLIT();$("tblH").textContent=TABLE()?t.tableL+" "+TABLE():t.order;
   $("tblG").innerHTML=sp?CK.names.map(nm=>{const c=nm===CK.act?cart:CK.carts[nm]||{},x=totals(c),ord=billSum(nm);
     return `<button type="button" class="gr${nm===CK.act?" on":""}" data-ck="${esc(nm)}"><i style="background:${gcol(nm)}">${esc(nm[0].toUpperCase())}</i><span>${esc(nm)}<small>${nm===CK.act?esc(t.ckAct):""}${x.n?(nm===CK.act?" · ":"")+esc(t.ckIn)+": "+x.n:""}</small></span><b>${ord?fmtVND(ord):""}</b></button>`}).join("")+`<button type="button" class="gadd" data-ck="">${esc(t.ckAdd)}</button>`
-    :(bs?"":`<button type="button" class="gadd" id="tblSplit">${esc(t.splitB)}</button>`);
+    :"";
   $("tblA").hidden=!bs;$("billBtn").classList.toggle("sent",bs==="sent");$("billT").textContent=bs==="sent"?t.billSent:t.bill;$("qrT").textContent=t.qrPay;$("tipTT").textContent=t.tipL;
   const sb=$("tblSplit");if(sb)sb.onclick=()=>{$("tbl").hidden=true;openCkn()}}
 function openTbl(){renderTbl();$("tbl").hidden=false}
@@ -917,7 +923,7 @@ function renderSheet(){const t=T[lang],li=IDX[lang],{L,sum:s0,extra:e0}=totals()
   if(!AT.n){$("sheet").hidden=true;return}
   const sp=SPLIT();let sum=sp?AT.sum:s0,extra=0;if(sp)allCarts().forEach(([,c])=>{extra+=totals(c).extra});else extra=e0;
   $("ckGroups").innerHTML=sp?allCarts().map(([nm,c])=>{const x=totals(c);return `<div class="ckg"><h4>${esc(t.ckL)} · ${esc(nm)}<span>${fmtVND(x.sum)}</span></h4>${x.L.length?`<ul class="lines">${x.L.map(l=>lineHTML(l,nm)).join("")}</ul>`:`<div class="empty">${esc(t.ckEmpty)}</div>`}</div>`}).join(""):"";
-  $("lines").hidden=sp;$("splitBtn").hidden=sp;$("splitT").textContent=t.splitB;
+  $("lines").hidden=sp;$("splitBtn").hidden=true;$("splitT").textContent=t.splitB;
   $("sheetH").textContent=t.order;$("totL").textContent=t.total;$("wishL").textContent=t.wish;
   $("lines").innerHTML=sp?"":L.map(l=>lineHTML(l)).join("");
   $("chips").innerHTML=WISH.map(w=>`<button type="button" class="chip" data-w="${w.k}" aria-pressed="${!!wish[w.k]}">${esc(w[lang])}</button>`).join("");
@@ -927,7 +933,7 @@ function renderSheet(){const t=T[lang],li=IDX[lang],{L,sum:s0,extra:e0}=totals()
   $("waiterBtn").textContent=t.showW;$("sheetHint").textContent=t.wHint}
 
 let pend=null;
-function bump(k,d,c){if(d>0&&!CK.mode&&!allTotals().n){pend=[k,d];openAsk();return}
+function bump(k,d,c){if(d>0&&!CK.mode)CK.mode="one";
   const cc=c==null||c===CK.act?cart:(CK.carts[c]=CK.carts[c]||{});cc[k]=Math.max(0,(cc[k]||0)+d);if(!cc[k])delete cc[k];save();
   const y=window.scrollY;render();window.scrollTo(0,y);if(!$("sheet").hidden)renderSheet()}
 document.addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(b){const n0=allTotals().n,im=+b.dataset.d>0?(b.closest(".tile")||b.closest("#dish"))?.querySelector("img"):null,img=im?{src:im.src,r:im.getBoundingClientRect()}:null;bump(b.dataset.k,+b.dataset.d,b.dataset.c);if(DISH)drawDish();if(img&&allTotals().n>n0)flyToCart(img);return}
@@ -1114,4 +1120,4 @@ function spy(){if(io)io.disconnect();if(!("IntersectionObserver" in window))retu
   if(l&&T[l]){lang=l;cur=(c&&CUR[c])?c:LANGS.find(x=>x.k===l).c;$("cur").value=cur;render()}
   else{lang="ru";cur="RUB";$("cur").value=cur;render();lang=null;openGate();lang="ru"}})();
 </script>
-<script>(function n(i){if(i>5)return;var s=document.createElement("script");s.src="ph"+i+".js";s.onload=s.onerror=function(){n(i+1)};document.body.appendChild(s)})(1)</script><!-- connected-guest-start --><script src="guest-outbox.js?v=20261113-order-confirm"></script><script src="guest-api.js?v=20261113-order-confirm"></script><script src="guest-service-core.js?v=20261113-order-confirm"></script><script src="guest-line-options.js?v=20261113-order-confirm"></script><script src="guest-server.js?v=20261113-order-confirm"></script><!-- connected-guest-end --></body></html>
+<script>(function n(i){if(i>5)return;var s=document.createElement("script");s.src="ph"+i+".js";s.onload=s.onerror=function(){n(i+1)};document.body.appendChild(s)})(1)</script><!-- connected-guest-start --><script src="guest-outbox.js?v=20261216-remote"></script><script src="guest-api.js?v=20261216-remote"></script><script src="guest-service-core.js?v=20261216-remote"></script><script src="guest-line-options.js?v=20261216-remote"></script><script src="guest-server.js?v=20261216-remote"></script><!-- connected-guest-end --><script src="../app/dialog-controls.js?v=b63d3ca6cb1f"></script></body></html>

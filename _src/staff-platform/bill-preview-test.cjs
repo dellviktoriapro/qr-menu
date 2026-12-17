@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(__dirname+'/flow-ui.js','utf8');
-const declaration=source.split('\n').find(s=>s.startsWith('const showBillPreview='));
+const declaration=source.slice(source.indexOf('function receiptGroups('),source.indexOf('const showBillPreview=previewBill;'))+'const showBillPreview=previewBill;';
 const actions={};let printed=[],closed=0;
-const sheet={hidden:true},panel={classList:{remove(){}},innerHTML:'',querySelector:s=>actions[s]??=({dataset:{}})};
-const ctx={ST:{lang:'ru',bills:{b:{id:'b',table:'23'}}},$:id=>id==='sheet'?sheet:panel,billOrders:()=>[{id:'round1'},{id:'round2'}],billChecks:os=>'<ul>'+os.map(o=>'<li>'+o.id+'</li>').join('')+'</ul>',billTotal:()=>245000,vnd:n=>String(n),esc:String,printReceipt:id=>printed.push(id),crypto:{randomUUID:()=> 'request'},options:{onIssueBill:async()=>{printed.push('closed');return true},onRender(){}},closeEditor:()=>{closed++;sheet.hidden=true}};
+const sheet={hidden:true},panel={classList:{remove(){}},innerHTML:'',querySelectorAll:()=>[],querySelector:s=>actions[s]??=({dataset:{}})};
+const ctx={features:{},ST:{lang:'ru',bills:{b:{id:'b',table:'23'}}},$:id=>id==='sheet'?sheet:panel,billOrders:()=>[{id:'round1'},{id:'round2'}],billChecks:os=>'<ul>'+os.map(o=>'<li>'+o.id+'</li>').join('')+'</ul>',billTotal:()=>245000,vnd:n=>String(n),esc:String,printReceipt:id=>printed.push(id),crypto:{randomUUID:()=> 'request'},options:{onIssueBill:async()=>{printed.push('closed');return true},onRender(){}},closeEditor:()=>{closed++;sheet.hidden=true}};
 vm.createContext(ctx);vm.runInContext(declaration+'\nopenBillSheet=showBillPreview;',ctx);
 (async()=>{ctx.openBillSheet('b');assert.equal(sheet.hidden,false);assert.match(panel.innerHTML,/round1/);assert.match(panel.innerHTML,/round2/);assert.match(panel.innerHTML,/245000/);assert.match(panel.innerHTML,/Распечатать чек/);assert.doesNotMatch(panel.innerHTML,/pmbox|bClose|Наличные|Карта|Оплачено/);
 actions['#issue-bill-cancel'].onclick();assert.deepEqual(printed,[]);assert.equal(closed,1);

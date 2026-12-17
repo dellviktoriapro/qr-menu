@@ -10,7 +10,7 @@ const MENU=Object.values(M).filter(m=>m.active&&m.p!==null&&!snapshot.menu.find(
 const WAITERS=()=>ST.staff.filter(x=>x.status==='active'&&(['owner','manager','waiter'].includes(x.role)||x.id===ST.me));
 if(!overlay){overlay=document.createElement('div');overlay.className='original-flow flow-overlay';overlay.innerHTML='<section id="flow-sheet" class="sheet" hidden><div class="sheetin" id="flow-sheetIn"></div></section><div id="flow-toasts"></div>';document.body.append(overlay)}
 const $=id=>overlay.querySelector('#flow-'+id)||overlay.querySelector('#'+id)||el.querySelector('#'+id);
-overlay.querySelector('#flow-sheet').onclick=e=>{if(e.target===e.currentTarget)closeEditor()};
+overlay.querySelector('#flow-sheet').onclick=e=>{if(e.target===e.currentTarget&&!$('sheetIn').querySelector('#issue-bill-ok:disabled'))closeEditor()};
 const save=()=>preferences.set(cafe.id+':'+ST.me,Object.fromEntries(['lang','wtab','ktab','mineOnly','tview','closedView','closedDate','closedStart','closedEnd','stopQ'].map(k=>[k,ST[k]]))),render=()=>{save();options.onRender()},toast=(msg,sub)=>options.onNotice(msg+(sub?' · '+sub:''));
 const mutate=()=>{throw Error('LOCAL_BUSINESS_MUTATION_FORBIDDEN')},staffBy=id=>ST.staff.find(x=>x.id===id),readyTargets=o=>['owner','manager'].includes(snapshot.me.role)?[ST.me]:[o.waiter],showsForMe=()=>true;
 const WISH=[
@@ -99,7 +99,7 @@ function oCard(o,mode){const l=ST.lang;const mineO=o.waiter===ST.me||['owner','m
   const paid=o.status==="served"?(bOpen2?`<span class="pill st-late">${esc(t("billOpenP"))}</span>`:`<span class="pill st-ready">${esc(t("paidP"))}${B&&B.pay?" · "+esc(t("pay_"+B.pay)):""}</span>`):"";
   const live2=o.status!=="served";
   return `<article style="--tc:var(--t${(((+o.table||1)-1)%8+8)%8+1});--tc-ink:var(--t${(((+o.table||1)-1)%8+8)%8+1}-ink)" class="oc v2 s-${o.status}${o.comment?.startsWith("ОНЛАЙН ЗАКАЗ")?" is-online":""}${["bar","kitchen"].some(scope=>pendingServe(o,scope))?" has-ready":""}${forMe(o)?"":" other"}${o.status==="new"&&Date.now()-o.createdAt>NEW_LATE_MS?" late":""}" ${lateAttr}>
-    <div class="side"><small>${esc(t("table"))}</small><b>${esc(o.table)}</b>${live2?`<em data-mmss="${timeRef}">${mmss(timeRef)}</em>`:`<em>✓</em>`}</div>
+    <div class="side"><small>${String(o.table).startsWith("№")?"Online":esc(t("table"))}</small><b>${esc(o.table)}</b>${live2?`<em data-mmss="${timeRef}">${mmss(timeRef)}</em>`:`<em>✓</em>`}</div>
     <div class="main">
     <div class="st"><i></i><span class="sl">${esc(stLabel(o.status))}${extra?` <span class="ex">· ${esc(extra)}</span>`:""}</span>${ownPill}${o.status==="new"?`<span class="pill st-late latepill" ${Date.now()-o.createdAt>NEW_LATE_MS?"":"hidden"}>${esc(t("late"))}</span>`:""}${o.escalated&&o.status==="ready"?`<span class="pill st-late">${esc(t("tAll"))}</span>`:""}${paid}<span class="wn">${o.waiter?esc(wname(o.waiter)):""}</span></div>
     ${orderLines(o)}${wishHTML(o,l)}${o.comment?`<div class="cmt">${esc(o.comment)}</div>`:""}
@@ -267,13 +267,13 @@ function rStop(el){const stop=ST.stop||{};const ks=Object.keys(stop).sort((a,b)=
   el.querySelectorAll("[data-stop]").forEach(b=>b.onclick=()=>setStop(b.dataset.stop,b.dataset.on==="1"))}
 WISH.push({k:'drinksfirst',ru:'Сначала напитки',vi:'Đồ uống trước',en:'Drinks first'});WISH.push({k:'spicy',ru:'Остро',vi:'Cay',en:'Spicy'});
 // Sun&Sea uses direct waiter service; other venues retain kitchen readiness.
-const directService=cafe.slug==='sun-sea'||snapshot.menu.some(item=>String(item.external_key||'').startsWith('sunsea|'));
+const features=snapshot.features||{};
 // Operational cards separate each station's items and readiness.
 orderLines=(o,opts={})=>`<div class="order-stations">${["kitchen","bar"].map(scope=>{
  const items=stationItems(o,scope);if(!items.length)return "";
  const state=o.status==="served"||o.stationServedAt?.[scope]?"served":stationReady(o,scope)?"ready":["new","accepted"].includes(o.status)?"waiting":"cooking";
  const label=ST.lang==="ru"?{served:"Вынесено",ready:"Можно вынести",waiting:"Ожидает передачи",cooking:"Готовится"}[state]:{served:"Đã phục vụ",ready:"Có thể phục vụ",waiting:"Chờ chuyển",cooking:"Đang chuẩn bị"}[state];
- return `<section class="order-station is-${state}"><div class="order-station-head"><strong>${esc(t(scope==="bar"?"kBar":"kKitchen"))}</strong><span class="order-station-state">${label}</span></div><ul class="lines">${items.map(i=>`<li><span class="q">${i.qty}×</span><span class="n"><b>${esc(nm(i.mid,"vi"))}</b>${i.added?`<span class="badge-new">+</span>`:""}${ST.lang==="ru"?`<span class="tr">${esc(nm(i.mid,"ru"))}</span>`:o.lang!=="vi"?`<span class="tr">${esc(nm(i.mid,"en"))}</span>`:""}${i.note?`<span class="note">${esc(i.note)}</span>`:""}${i.done&&state==="cooking"?`<span class="item-ready">${ST.lang==="ru"?"Готово":"Đã xong"}</span>`:""}</span><span class="p">${vnd(M[i.mid].p*i.qty)}</span></li>`).join("")}</ul></section>`;
+ return `<section class="order-station is-${state}"><div class="order-station-head"><strong>${esc(t(scope==="bar"?"kBar":"kKitchen"))}</strong><span class="order-station-state">${features.kitchen===false?(ST.lang==="ru"?"В работе":"Đang xử lý"):label}</span>${features.service_confirmation && ["cooking","ready"].includes(o.status)&&!o.stationServedAt?.[scope]?`<button type="button" class="btn ghost sm" data-waiter-serve="${esc(o.id)}" data-station="${scope}">${ST.lang==="ru"?"Подтвердить подачу":"Đã phục vụ"}</button>`:""}</div><ul class="lines">${items.map(i=>`<li><span class="q">${i.qty}×</span><span class="n"><b>${esc(nm(i.mid,"vi"))}</b>${i.added?`<span class="badge-new">+</span>`:""}${ST.lang==="ru"?`<span class="tr">${esc(nm(i.mid,"ru"))}</span>`:o.lang!=="vi"?`<span class="tr">${esc(nm(i.mid,"en"))}</span>`:""}${i.note?`<span class="note">${esc(i.note)}</span>`:""}${i.done&&state==="cooking"?`<span class="item-ready">${ST.lang==="ru"?"Готово":"Đã xong"}</span>`:""}</span><span class="p">${vnd(M[i.mid].p*i.qty)}</span></li>`).join("")}</ul></section>`;
  }).join("")}</div>`;
 // Authoritative commands replace all business mutations; preferences remain local.
 setStop=(key,on)=>{const item=stopMenu[Number(key.split('|')[1])];if(item)return options.onCommand('stop',{item_id:item.id,stopped:on})};
@@ -290,7 +290,7 @@ const command=async(a,b)=>options.onCommand(a,b);
   const deleted=owner?Object.values(ST.bills).filter(b=>b.closed&&b.deletedAt&&billOrders(b.id).length&&matchesDate(b)):[];
   return dateField+(deleted.length?`<details class="deleted-bills"><summary>${ST.lang==='ru'?'Удалённые счета':'Hóa đơn đã xóa'} (${deleted.length})</summary><div class="flow-grid">${deleted.map(b=>closedBillCard(b)).join('')}</div></details>`:'')+`<div class="flow-grid">${rows.length?rows.map(b=>closedBillCard(b)).join(''):'<p class="empty">Закрытых счетов нет</p>'}</div>`;
  };
- const closedBillCard=(b,archived=false)=>{const os=billOrders(b.id),sum=billTotal(b.id),ru=ST.lang==='ru';return `<article class="closed-bill"><div class="closed-bill-head"><span>${ru?'Стол':'Bàn'} ${esc(b.table)}</span>${b.deletedAt?`<span class="deleted-label">${ru?'Удалён':'Đã xóa'}</span>`:''}</div><h3>${ru?'Итоговый счёт':'Hóa đơn cuối cùng'}</h3><p>${os.length} ${ru?'заказ(а) в одном счёте':'lượt gọi món trong một hóa đơn'} · ${new Date(b.closedAt).toLocaleString(ru?'ru-RU':'vi-VN')}</p>${billChecks(os)||`<ul class="lines bill">${aggItems(os).map(billLine).join('')}</ul>`}<div class="closed-bill-total"><span>${ru?'Итого по счёту':'Tổng hóa đơn'}</span><strong>${vnd(sum)}</strong></div>${snapshot.me.can_review_bills===true?`<button type="button" class="btn ghost sm" ${b.deletedAt?'data-restore-bill':'data-delete-bill'}="${b.id}">${b.deletedAt?(ru?'Восстановить':'Khôi phục'):(ru?'Удалить':'Xóa')}</button>`:''}</article>`};
+ const closedBillCard=(b,archived=false)=>{const os=billOrders(b.id),sum=billTotal(b.id),ru=ST.lang==='ru';return `<article class="closed-bill"><div class="closed-bill-head"><span>${b.tableId===null?'Online':ru?'Стол':'Bàn'} ${esc(b.table)}</span>${b.deletedAt?`<span class="deleted-label">${ru?'Удалён':'Đã xóa'}</span>`:''}</div><h3>${ru?'Итоговый счёт':'Hóa đơn cuối cùng'}</h3><p>${os.length} ${ru?'заказ(а) в одном счёте':'lượt gọi món trong một hóa đơn'} · ${new Date(b.closedAt).toLocaleString(ru?'ru-RU':'vi-VN')}</p>${receiptSummary(os,b.splitChecks)}<div class="closed-bill-total"><span>${ru?'Итого по счёту':'Tổng hóa đơn'}</span><strong>${vnd(sum)}</strong></div>${snapshot.me.can_review_bills===true?`<button type="button" class="btn ghost sm" ${b.deletedAt?'data-restore-bill':'data-delete-bill'}="${b.id}">${b.deletedAt?(ru?'Восстановить':'Khôi phục'):(ru?'Удалить':'Xóa')}</button>`:''}</article>`};
 
 accept=id=>(options.incoming||[]).find(g=>g.id===id)?.channel?options.onWebAccept?.(id):options.onGuestAccept?.(id);toKitchen=id=>command('send',staffServerState.orderCommand(ST,'send',id).b);
 kReady=(id,station)=>command('station_ready',staffServerState.orderCommand(ST,'station_ready',id,{station}).b);
@@ -298,10 +298,10 @@ kItem=(id,index)=>{const i=ST.orders.find(o=>o.id===id)?.items[index];if(i)retur
 served=(id,station)=>command('serve',staffServerState.orderCommand(ST,'serve',id,{station}).b);
 closeBill=async(id,pays)=>{const bill=snapshot.bills.find(b=>b.id===id);if(!bill||bill.status!=='open'){options.onNotice(ST.lang==='ru'?'Этот счёт уже закрыт. Данные обновляются.':'Hóa đơn đã đóng. Đang cập nhật.');return false}return !!await command('bill_close',staffFlowContract.closeBody(snapshot,id,pays));};
 openTipQr=()=>options.onProfile();
-commitED=async send=>{syncED();const draft=structuredClone(ED);if(!draft.items.length)return;draft.items=draft.items.map(i=>({...i,serverId:M[i.mid]?.serverId}));const request=staffFlowContract.editBody(snapshot,draft,send);if(await command(request.a,request.b)){closeEditor();save();options.onRender()}};
+commitED=async send=>{syncED();const draft=structuredClone(ED);if(!draft.items.length)return;draft.items=draft.items.map(i=>({...i,serverId:M[i.mid]?.serverId}));const request=staffFlowContract.editBody(snapshot,draft,send);if(draft.onlineBill)request.b.online_bill=draft.onlineBill;if(await command(request.a,request.b)){closeEditor();save();options.onRender()}};
 el.querySelectorAll?.('[data-a=accept]');
 // Pending guest submissions retain their exact server ID, quotes, notes and check names.
-for(const g of options.incoming||[]){const items=[];for(const ck of g.checks)for(const [n,i] of ck.items.entries()){const mid='incoming:'+g.id+':'+ck.id+':'+n;M[mid]={...i.names,p:i.price,st:(snapshot.menu.find(m=>m.id===i.id)?.station||i.station)==="bar"?"b":"k"};items.push({mid,qty:i.quantity,note:(g.checks.length>1?'Чек '+ck.label+'. ':'')+(i.note||'')})}ST.orders.push({id:g.id,no:g.id.slice(0,8),status:'new',table:g.table,items,createdAt:Date.parse(g.created_at),check:g.checks.length===1?g.checks[0].label:'',src:'qr',lang:g.lang,wishes:g.wishes||[],comment:g.channel?(g.channel==='online'?'ОНЛАЙН ЗАКАЗ':'ЗАКАЗ ПО QR')+(g.phone?' · '+g.phone:'')+(g.comment?' · '+g.comment:''):(g.comment||''),seed:false})}
+for(const g of options.incoming||[]){const items=[];for(const ck of g.checks)for(const [n,i] of ck.items.entries()){const mid='incoming:'+g.id+':'+ck.id+':'+n;M[mid]={...i.names,p:i.price,st:(snapshot.menu.find(m=>m.id===i.id)?.station||i.station)==="bar"?"b":"k"};items.push({mid,qty:i.quantity,note:(g.checks.length>1?'Чек '+ck.label+'. ':'')+(i.note||'')})}ST.orders.push({id:g.id,no:g.id.slice(0,8),status:'new',table:g.channel==='online'?'№'+g.id.slice(0,6):g.table,items,createdAt:Date.parse(g.created_at),check:g.checks.length===1?g.checks[0].label:'',src:'qr',lang:g.lang,wishes:g.wishes||[],comment:g.channel?(g.channel==='online'?'ОНЛАЙН ЗАКАЗ':'ЗАКАЗ ПО QR')+(g.phone?' · '+g.phone:'')+(g.comment?' · '+g.comment:''):(g.comment||''),seed:false})}
 for(const q of options.services||[]){const b=ST.bills[q.bill_id];if(b){b.req={at:Date.parse(q.created_at),pay:q.method==='qr_transfer'?'qr':q.method,check:q.check,paid:q.paid};(b.reqs||=[]).push(b.req)}}
 hallMap=()=>{
  const ru=ST.lang==='ru',isSunSea=snapshot.menu.some(item=>String(item.external_key||'').startsWith('sunsea|'));
@@ -328,21 +328,140 @@ hallMap=()=>{
 };
 el.classList.add('original-flow');
 if(options.screen==='history')ST.closedView='history';
-if(options.screen==='menu'){rStop(el)}else if(options.screen==='workbench'){el.innerHTML='<section><h2>'+esc(ST.lang==='ru'?'Заказы':'Đơn hàng')+'</h2><div id=\"flow-waiter-pane\"></div></section><section><h2>'+esc(ST.lang==='ru'?'Кухня и бар':'Bếp & Bar')+'</h2><div id=\"flow-prep-pane\"></div></section>';el.classList.add('flow-workbench');rWaiter(el.querySelector('#flow-waiter-pane'));rKitchen(el.querySelector('#flow-prep-pane'))}else if(options.screen==='prep'){if(['bar','kitchen'].includes(snapshot.me.role)&&ST.ktab!=='stop')ST.ktab=snapshot.me.role;rKitchen(el);if(['bar','kitchen'].includes(snapshot.me.role))el.querySelectorAll('[data-kt]').forEach(b=>{if(![snapshot.me.role,'stop'].includes(b.dataset.kt))b.remove()})}
+if(features.kitchen===false&&options.screen==='prep'){el.textContent=ST.lang==='ru'?'Экран кухни отключён':'Màn hình bếp đã tắt'}else if(features.kitchen===false&&options.screen==='workbench'){rWaiter(el)}else if(options.screen==='menu'){rStop(el)}else if(options.screen==='workbench'){el.innerHTML='<section><h2>'+esc(ST.lang==='ru'?'Заказы':'Đơn hàng')+'</h2><div id=\"flow-waiter-pane\"></div></section><section><h2>'+esc(ST.lang==='ru'?'Кухня и бар':'Bếp & Bar')+'</h2><div id=\"flow-prep-pane\"></div></section>';el.classList.add('flow-workbench');rWaiter(el.querySelector('#flow-waiter-pane'));rKitchen(el.querySelector('#flow-prep-pane'))}else if(options.screen==='prep'){if(['bar','kitchen'].includes(snapshot.me.role)&&ST.ktab!=='stop')ST.ktab=snapshot.me.role;rKitchen(el);if(['bar','kitchen'].includes(snapshot.me.role))el.querySelectorAll('[data-kt]').forEach(b=>{if(![snapshot.me.role,'stop'].includes(b.dataset.kt))b.remove()})}
 else rWaiter(el);
-el.querySelectorAll('[data-a=accept]').forEach(b=>{const edit=document.createElement('button');edit.type='button';edit.className='btn ghost sm';edit.textContent='✎';edit.setAttribute('aria-label',ST.lang==='ru'?'Редактировать заказ':'Chỉnh sửa đơn');edit.title=ST.lang==='ru'?'Редактировать заказ':'Chỉnh sửa đơn';edit.onclick=()=>options.onIncomingEdit?.(b.dataset.id);b.before(edit);const field=document.createElement('label');field.className='incoming-table-field';field.textContent='Номер стола';const input=document.createElement('input');input.type='text';input.inputMode='numeric';input.maxLength=40;input.placeholder='Введите номер';input.dataset.incomingTable=b.dataset.id;input.value=options.incomingDraft?.(b.dataset.id)?.table||((options.incoming||[]).find(g=>g.id===b.dataset.id)?.table||'').replace(/^—$/,'');input.oninput=()=>{options.onIncomingTable?.(b.dataset.id,input.value);const tableNumber=input.closest('.oc')?.querySelector('.side>b');if(tableNumber)tableNumber.textContent=input.value.trim()||'—'};field.append(input);edit.before(field);const decline=document.createElement('button');decline.type='button';decline.className='btn ghost sm';decline.textContent=ST.lang==='ru'?'Отклонить':'Từ chối';decline.onclick=()=>{if(confirm(ST.lang==='ru'?'Отклонить этот заказ?':'Từ chối đơn này?'))((options.incoming||[]).find(g=>g.id===b.dataset.id)?.channel?options.onWebReject?.(b.dataset.id):options.onCommand('guest_reject',{submission_id:b.dataset.id}))};b.after(decline);
+el.querySelectorAll('.oc .side>b').forEach(number=>{if(number.textContent.startsWith('№'))number.classList.add('online-code')});
+el.querySelectorAll('[data-a=accept]').forEach(b=>{const edit=document.createElement('button');edit.type='button';edit.className='btn ghost sm';edit.textContent='✎';edit.setAttribute('aria-label',ST.lang==='ru'?'Редактировать заказ':'Chỉnh sửa đơn');edit.title=ST.lang==='ru'?'Редактировать заказ':'Chỉnh sửa đơn';edit.onclick=()=>options.onIncomingEdit?.(b.dataset.id);b.before(edit);const field=document.createElement('label');field.className='incoming-table-field';field.textContent='Номер стола';const input=document.createElement('input');input.type='text';input.inputMode='numeric';input.maxLength=40;input.placeholder='Введите номер';input.dataset.incomingTable=b.dataset.id;input.value=options.incomingDraft?.(b.dataset.id)?.table||((options.incoming||[]).find(g=>g.id===b.dataset.id)?.table||'').replace(/^—$/,'');input.oninput=()=>{options.onIncomingTable?.(b.dataset.id,input.value);const tableNumber=input.closest('.oc')?.querySelector('.side>b');if(tableNumber)tableNumber.textContent=input.value.trim()||'—'};field.append(input);if(options.incoming.find(g=>g.id===b.dataset.id)?.channel==='table')edit.before(field);const decline=document.createElement('button');decline.type='button';decline.className='btn ghost sm';decline.textContent=ST.lang==='ru'?'Отклонить':'Từ chối';decline.onclick=()=>{if(confirm(ST.lang==='ru'?'Отклонить этот заказ?':'Từ chối đơn này?'))((options.incoming||[]).find(g=>g.id===b.dataset.id)?.channel?options.onWebReject?.(b.dataset.id):options.onCommand('guest_reject',{submission_id:b.dataset.id}))};b.after(decline);
   // A shift controls notifications, not the server permission to accept an order.
   b.disabled=false;b.onclick=async()=>{const label=b.textContent;b.disabled=true;b.textContent=ST.lang==='ru'?'Отправляем в работу…':'Đang chuyển việc…';try{const saved=await accept(b.dataset.id);if(saved)options.onRender()}finally{if(b.isConnected){b.disabled=false;b.textContent=label}}};
 });
-const printReceipt=id=>{
+const printReceipt=(id,checks)=>{
  const bill=ST.bills[id];if(!bill)return;
- const orders=billOrders(bill.id),rows=aggItems(orders),sum=billTotal(bill.id);
+ const orders=billOrders(bill.id),rows=aggItems(orders);
  const frame=document.createElement('iframe');frame.title='Чек для печати';frame.style.cssText='position:fixed;left:-10000px;top:0;width:80mm;height:100mm;border:0;opacity:0';document.body.append(frame);
- const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="ru"><meta charset="utf-8"><title>Чек</title><style>body{font:14px Arial,sans-serif;width:72mm;margin:0;padding:4mm;color:#111}h1{font-size:18px}li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed #999}strong{display:block;text-align:right;font-size:20px;margin-top:12px}@page{size:80mm auto;margin:0}</style><h1>'+esc(cafe.name)+'</h1><p>Стол '+esc(bill.table)+' · '+new Date().toLocaleString('ru-RU')+'</p><ul>'+rows.map(billLine).join('')+'</ul><strong>'+vnd(sum)+'</strong></html>');doc.close();
+ const pages=checks?receiptGroups(orders,checks):[rows];
+ const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="ru"><meta charset="utf-8"><title>Чек</title><style>body{font:14px Arial,sans-serif;width:72mm;margin:0;padding:4mm;color:#111}h1{font-size:18px}li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed #999}strong{display:block;text-align:right;font-size:20px;margin-top:12px}@page{size:80mm auto;margin:0}section+section{break-before:page}.tr,.note{display:block}</style>'+pages.map((items,n)=>'<section><h1>'+esc(cafe.name)+'</h1><p>'+(bill.tableId===null?'Online ':'Стол ')+esc(bill.table)+' · '+new Date().toLocaleString('ru-RU')+'</p>'+(pages.length>1?'<h2>'+esc(t('check'))+' '+(n+1)+' / '+pages.length+'</h2>':'')+'<ul>'+items.map(billLine).join('')+'</ul><strong>'+vnd(tot({items}))+'</strong></section>').join('')+'</html>');doc.close();
  frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),60000);
 };
 el.querySelectorAll('[data-print-bill]').forEach(button=>button.onclick=()=>printReceipt(button.dataset.printBill));
-const showBillPreview=id=>{const bill=ST.bills[id];if(!bill)return;const os=billOrders(bill.id);$('sheetIn').classList.remove('ed-editor');$('sheetIn').innerHTML='<h2>'+esc(ST.lang==='ru'?'Счёт · стол '+bill.table:'Hóa đơn · bàn '+bill.table)+'</h2>'+billChecks(os)+'<div class="btot"><strong>'+vnd(billTotal(bill.id))+'</strong></div><div class="bill-issue-actions"><button type="button" id="issue-bill-ok">Распечатать чек</button><button type="button" id="issue-bill-cancel">'+(ST.lang==='ru'?'Отменить':'Hủy')+'</button></div>';$('sheet').hidden=false;$('sheetIn').querySelector('#issue-bill-cancel').onclick=closeEditor;$('sheetIn').querySelector('#issue-bill-ok').onclick=async()=>{const button=$('sheetIn').querySelector('#issue-bill-ok');button.disabled=true;const r=button.dataset.request||(button.dataset.request=crypto.randomUUID());try{if(!bill.closed&&options.onIssueBill&&!await options.onIssueBill({bill_id:bill.id,version:bill.version},r))return;const mode=options.onPrintReceipt?await options.onPrintReceipt(bill.id,r):'browser';if(mode===false)return;if(mode==='browser')printReceipt(bill.id);closeEditor();options.onRender()}finally{button.disabled=false}}};
+// Included inside renderFlow by build-flow.py. Keep historical line IDs across reorders.
+function receiptGroups(orders, checks) {
+  const lines = new Map(orders.flatMap(o => o.items.map(i => [i.id, i])));
+  return checks.map(check => check.map(({id, qty}) => ({...lines.get(id), qty})));
+}
+
+function receiptSummary(orders, checks) {
+  if (!checks) return billChecks(orders) || '<ul class="lines bill">'+aggItems(orders).map(billLine).join('')+'</ul>';
+  return receiptGroups(orders, checks).map((items, n) =>
+    '<div class="ckh"><b>'+esc(t('check'))+' '+(n+1)+'</b><span>'+vnd(tot({items}))+
+    '</span></div><ul class="lines bill">'+items.map(billLine).join('')+'</ul>').join('');
+}
+
+function splitEditor(bill, orders, previous) {
+  const ru = ST.lang === 'ru';
+  const lines = orders.flatMap(o => o.items);
+  const groups = previous ? structuredClone(previous) : [[]];
+  let active = 0;
+  const panel = $('sheetIn');
+  const count = (group, line) => group.find(i => i.id === line.id)?.qty || 0;
+  const left = line => line.qty - groups.reduce((n, group) => n + count(group, line), 0);
+  const check = ru ? 'Чек' : 'Phiếu';
+  function draw() {
+    const rest = lines.reduce((n, i) => n + left(i), 0);
+    const current = groups[active];
+    const totals = receiptGroups(orders, groups).map(items => tot({items}));
+    const valid = groups.length > 1 && groups.every(g => g.length) && lines.every(i => left(i) === 0)
+      && totals.reduce((a,b) => a+b, 0) === billTotal(bill.id);
+    panel.innerHTML = `<div class="split-editor">
+      <h2>${ru?'Разделить счёт':'Tách hóa đơn'}</h2>
+      <div class="split-tabs">${groups.map((g,n) => `<button type="button" class="btn ghost" data-group="${n}" aria-pressed="${n===active}">${check} ${n+1} · ${vnd(totals[n])}</button>`).join('')}
+      <button type="button" class="btn ghost" data-next ${!rest?'hidden':''} ${!rest || groups.some(g=>!g.length)?'disabled':''}>+ ${check} ${groups.length+1}</button></div>
+      <p>${ru?'Нажмите на блюдо, чтобы добавить порцию. Минус вернёт её в список.':'Chạm món để thêm một phần. Nhấn trừ để trả lại.'}</p>
+      ${lines.map((i,n) => `<div class="split-row">
+        <button type="button" data-add="${n}" aria-disabled="${!left(i)}">
+          <strong>${esc(nm(i.mid,ST.lang))}</strong> ${esc(i.note||'')}
+          <small>${vnd(M[i.mid].p)} · ${ru?'Осталось':'Còn'} ${left(i)} / ${i.qty}</small>
+        </button>
+        <b>${count(current,i)}×</b>
+        <button type="button" class="btn ghost" data-minus="${n}" aria-label="${ru?'Вернуть':'Trả lại'} ${esc(nm(i.mid,ST.lang))}" ${count(current,i)?'':'disabled'}>−</button>
+      </div>`).join('')}
+      <div class="split-footer"><strong role="status">${rest?(ru?'Осталось порций · ':'Còn lại · ')+rest:(ru?'Все порции распределены':'Đã chia hết')}</strong>
+      <div class="split-tabs"><button type="button" class="btn ghost" data-back>${ru?'Назад':'Quay lại'}</button>
+      ${groups.length>1 && !current.length?'<button class="btn ghost" data-remove>'+(ru?'Убрать пустой чек':'Xóa phiếu trống')+'</button>':''}
+      <button type="button" class="btn" data-done ${valid?'':'disabled'}>${ru?'Проверить чеки':'Xem phiếu'}</button></div></div></div>`;
+    panel.querySelector('.split-editor').onclick = e => {
+      const button = e.target.closest('button');
+      if (!button || button.disabled || button.getAttribute('aria-disabled')==='true') return;
+      const d = button.dataset;
+      if ('back' in d) return showBillPreview(bill.id, previous);
+      if ('done' in d && valid) return showBillPreview(bill.id, groups);
+      if ('group' in d) active = Number(d.group);
+      if ('next' in d) active = groups.push([])-1;
+      if ('remove' in d) { groups.splice(active,1); active = 0; }
+      if ('add' in d || 'minus' in d) {
+        const line = lines[d.add ?? d.minus];
+        const item = current.find(x => x.id === line.id);
+        if ('add' in d && left(line)>0) {
+          if (item) item.qty++;
+          else current.push({id:line.id, qty:1, price:M[line.mid].p});
+        } else if ('minus' in d && item && --item.qty===0) current.splice(current.indexOf(item),1);
+      }
+      const y = panel.scrollTop;
+      draw();
+      panel.scrollTop = y;
+    };
+  }
+  draw();
+  panel.scrollTop = 0;
+}
+
+function previewBill(id, checks) {
+  const bill = ST.bills[id];
+  if (!bill) return;
+  const orders = billOrders(id);
+  const ru = ST.lang==='ru';
+  const panel = $('sheetIn');
+  panel.classList.remove('ed-editor');
+  panel.innerHTML = `<h2>${bill.tableId===null?'Online · ':ru?'Счёт · стол ':'Hóa đơn · bàn '}${esc(bill.table)}</h2>
+    ${receiptSummary(orders, checks)}
+    <div class="btot"><strong>${vnd(billTotal(id))}</strong></div>
+    <p role="alert" id="issue-error" hidden></p>
+    <div class="bill-issue-actions">
+      <button type="button" class="btn ghost" id="split-start">${checks?(ru?'✎ Изменить чеки':'✎ Sửa phiếu'):(ru?'Разделить счёт':'Tách hóa đơn')}</button>
+      ${checks?'<button class="btn ghost" id="split-reset">'+(ru?'Один чек':'Một phiếu')+'</button>':''}
+      <button type="button" id="issue-bill-ok">${checks?(ru?'Распечатать чеки':'In các phiếu'):(ru?'Распечатать чек':'In hóa đơn')}</button>
+      <button type="button" id="issue-bill-cancel">${ru?'Отменить':'Hủy'}</button>
+    </div>`;
+  $('sheet').hidden = false;
+  panel.scrollTop = 0;
+  if(orders.reduce((total,o)=>total+(o.items||[]).reduce((n,i)=>n+i.qty,0),0)<2)panel.querySelector('#split-start').hidden=true;
+  panel.querySelector('#split-start').onclick = () => splitEditor(bill, orders, checks);
+  if (features.split===false) panel.querySelector('#split-start').hidden=true;
+  if (checks) panel.querySelector('#split-reset').onclick = () => showBillPreview(id);
+  panel.querySelector('#issue-bill-cancel').onclick = closeEditor;
+  panel.querySelector('#issue-bill-ok').onclick = async function() {
+    const buttons = panel.querySelectorAll('button');
+    buttons.forEach(b=>b.disabled=true);
+    const r = this.dataset.request ||= crypto.randomUUID();
+    try {
+      const body = {bill_id:id,version:bill.version};
+      if (checks) body.split_checks = checks;
+      if (!bill.closed && options.onIssueBill && !await options.onIssueBill(body,r)) {
+        const error=panel.querySelector('#issue-error');
+        error.textContent=ru?'Сервер не подтвердил закрытие. Обновите заказ и проверьте состав счёта.':'Chưa xác nhận đóng hóa đơn. Vui lòng kiểm tra lại.';
+        error.hidden=false;
+        return;
+      }
+      const mode = options.onPrintReceipt ? await options.onPrintReceipt(id,r) : 'browser';
+      if (mode===false) return;
+      if (mode==='browser') printReceipt(id, checks);
+      closeEditor();
+      options.onRender();
+    } finally { buttons.forEach(b=>b.disabled=false); }
+  };
+}
+
+const showBillPreview=previewBill;
 el.querySelectorAll('.oc [data-a="bill"]').forEach(button=>button.onclick=()=>showBillPreview(button.dataset.id));
 
 el.querySelectorAll('[data-waiter-serve]').forEach(button=>button.onclick=()=>{const o=ST.orders.find(o=>o.id===button.dataset.waiterServe);options.onServe?.(o.id,o.version,button.dataset.station)});
@@ -350,7 +469,7 @@ el.querySelectorAll('[data-waiter-serve]').forEach(button=>button.onclick=()=>{c
 el.querySelectorAll('.oc').forEach(card=>{
  const stationButtons=[...card.querySelectorAll('[data-waiter-serve]')];
  if(stationButtons.length<2)return;
- const button=document.createElement('button');button.type='button';button.className='btn sm';button.dataset.serveAll='';button.textContent=ST.lang==='ru'?'Всё вынесено':'Đã phục vụ tất cả';
+ const button=document.createElement('button');button.type='button';button.className='btn sm';button.dataset.serveAll='';button.textContent=ST.lang==='ru'?'Подтвердить всё':'Đã phục vụ tất cả';
  button.onclick=async()=>{button.disabled=true;const first=stationButtons[0];const order=ST.orders.find(o=>o.id===first.dataset.waiterServe);if(order)await options.onServeAll?.(order.id,order.version,stationButtons.map(b=>b.dataset.station));};
  card.querySelector('.of')?.append(button);
 });
@@ -367,7 +486,16 @@ const shift=el.querySelector('#shiftBtn');if(shift)shift.onclick=()=>options.onS
 // Only authenticated assignment may edit a draft; others can view status.
 el.querySelectorAll('[data-a=edit],[data-a=kitchen],[data-a=served]').forEach(b=>{const o=ST.orders.find(o=>o.id===b.dataset.id);if(snapshot.me.role==='waiter'&&o?.waiter!==ST.me)b.disabled=true});
 el.querySelectorAll('[data-a=edit]').forEach(b=>{const o=ST.orders.find(o=>o.id===b.dataset.id);if(o?.status!=='accepted')b.remove()});
-const originalDraw=drawEditor;drawEditor=()=>{originalDraw();if(!ED.id){const old=$('sheetIn').querySelector('#edTable');if(old){const select=document.createElement('select');select.id='edTable';for(const t of snapshot.tables){const option=document.createElement('option');option.value=t.label;option.textContent=t.label;option.selected=t.label===String(ED.table);select.append(option)}old.replaceWith(select)}const field=document.createElement('label');field.textContent=ST.lang==='ru'?'Чек':'Hóa đơn';const input=document.createElement('input');input.id='edCheck';input.maxLength=80;input.value=ED.check||'Общий счёт';input.oninput=()=>ED.check=input.value;field.append(input);$('sheetIn').querySelector('.ed').before(field)}};
+el.querySelectorAll('[data-a=edit]').forEach(button=>{
+ button.setAttribute('aria-label',ST.lang==='ru'?'Редактировать заказ':'Chỉnh sửa đơn');
+ button.textContent='✎';
+});
+const baseEditor=openEditor;
+openEditor=(id,parent)=>{
+ baseEditor(id,parent);
+ if(parent && ST.bills[parent.bill]?.tableId===null){ED.onlineBill=parent.bill;drawEditor()}
+};
+const originalDraw=drawEditor;drawEditor=()=>{originalDraw();if(!ED.id){const old=$('sheetIn').querySelector('#edTable');if(old&&ED.onlineBill){old.closest('.row').remove();$('sheetIn').querySelector('h2').textContent=(ST.lang==='ru'?'Дозаказ · Онлайн ':'Gọi thêm · Online ')+ED.table;}else if(old){const select=document.createElement('select');select.id='edTable';for(const t of snapshot.tables){const option=document.createElement('option');option.value=t.label;option.textContent=t.label;option.selected=t.label===String(ED.table);select.append(option)}old.replaceWith(select)}const field=document.createElement('label');field.textContent=ST.lang==='ru'?'Чек':'Hóa đơn';const input=document.createElement('input');input.id='edCheck';input.maxLength=80;input.value=ED.check||'Общий счёт';input.oninput=()=>ED.check=input.value;field.append(input);$('sheetIn').querySelector('.ed').before(field)}};
 const baseDraw=drawEditor;drawEditor=()=>{baseDraw();const sheet=$('sheetIn'),picker=sheet?.querySelector('#edPick .picker');if(!picker)return;
  sheet.classList.add('ed-editor');ED.categoryOpen=ED.categoryOpen||{};
  const groups=new Map();for(const button of [...picker.querySelectorAll('[data-add]')]){const item=M[button.dataset.add],parts=String(item?.externalKey||'').split('|'),key=parts[0]==='sunsea'||parts[0]==='chez'?parts[1]:parts[0],category=CATALOG_CATEGORIES[key],groupKey=category?key:item?.st==='b'?'other-bar':'other-kitchen';if(!groups.has(groupKey))groups.set(groupKey,{name:category?.[ST.lang]||category?.ru||(ST.lang==='ru'?(item?.st==='b'?'Напитки':'Блюда'):(item?.st==='b'?'Đồ uống':'Món ăn')),buttons:[]});groups.get(groupKey).buttons.push(button);
@@ -375,7 +503,14 @@ const baseDraw=drawEditor;drawEditor=()=>{baseDraw();const sheet=$('sheetIn'),pi
  picker.replaceChildren();picker.classList.add('ed-category-list');for(const [key,group] of groups){const section=document.createElement('details');section.className='ed-category';section.dataset.category=key;section.open=ED.categoryOpen[key]??key===groups.keys().next().value;const summary=document.createElement('summary');summary.innerHTML='<strong>'+esc(group.name)+'</strong><span>'+group.buttons.length+'</span>';const grid=document.createElement('div');grid.className='ed-category-grid';grid.append(...group.buttons);section.append(summary,grid);section.addEventListener('toggle',()=>{if(!ED.search)ED.categoryOpen[key]=section.open});picker.append(section)}
  const search=document.createElement('input');search.type='search';search.className='ed-menu-search';search.placeholder=ST.lang==='ru'?'Найти блюдо по названию…':'Tìm món…';search.setAttribute('aria-label',search.placeholder);search.value=ED.search||'';picker.before(search);const empty=document.createElement('p');empty.className='ed-search-empty';empty.textContent=ST.lang==='ru'?'Блюдо не найдено':'Không tìm thấy món';picker.after(empty);
  const filter=()=>{ED.search=search.value;const q=search.value.trim().toLocaleLowerCase();let count=0;picker.querySelectorAll('.ed-category').forEach(section=>{let visible=0;section.querySelectorAll('[data-add]').forEach(button=>{const item=M[button.dataset.add],match=!q||[item?.vi,item?.ru,item?.en,window.sunSeaPrintedNumbers?.[item?.externalKey]].some(n=>String(n||'').toLocaleLowerCase().includes(q));button.hidden=!match;if(match){visible++;count++}});section.hidden=!visible;if(q&&visible)section.open=true;else if(!q)section.open=ED.categoryOpen[section.dataset.category]??section.dataset.category===groups.keys().next().value});empty.hidden=!!count};search.oninput=filter;search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();picker.querySelector('[data-add]:not([hidden])')?.click()}};filter();
- sheet.querySelectorAll('[data-note]').forEach((input,k)=>{input.maxLength=300;input.id='edNote'+k;const label=document.createElement('label');label.className='ed-note-label';label.htmlFor=input.id;label.textContent=ST.lang==='ru'?'Комментарий к блюду':'Ghi chú món';input.before(label)});
+ sheet.querySelectorAll('[data-note]').forEach((input,k)=>{input.maxLength=300;input.id='edNote'+k;const notes=document.createElement('details');
+  notes.className='line-notes';
+  const summary=document.createElement('summary');
+  summary.textContent=ST.lang==='ru'?'✎ Заметки':'✎ Ghi chú';
+  notes.open=!!input.value;
+  input.before(notes);
+  notes.append(summary,input);
+ });
  const header=sheet.firstElementChild,lines=sheet.querySelector('.ed'),footer=sheet.lastElementChild,content=document.createElement('div'),cart=document.createElement('section');content.className='ed-editor-scroll';cart.className='ed-cart';cart.setAttribute('aria-label',ST.lang==='ru'?'Текущий заказ':'Đơn hiện tại');for(const node of [...sheet.children])if(node!==header&&node!==lines&&node!==footer)content.append(node);const heading=document.createElement('div');heading.className='ed-cart-heading';heading.innerHTML='<strong>'+(ST.lang==='ru'?'Текущий заказ':'Đơn hiện tại')+'</strong><span>'+ED.items.reduce((n,i)=>n+i.qty,0)+'</span>';cart.append(heading,lines,footer);sheet.append(content,cart)};
 const originalOpen=openEditor;openEditor=(id,parent)=>{originalOpen(id,parent);if(ED){ED.check=parent?.check||'Общий счёт';const input=$('sheetIn').querySelector('#edCheck');if(input)input.value=ED.check}};
 const originalClose=closeEditor;closeEditor=()=>{$('sheetIn')?.classList.remove('ed-editor');originalClose()};

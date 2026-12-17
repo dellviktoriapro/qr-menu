@@ -10,7 +10,7 @@ orders.push({bill:'deleted',items:[{qty:1,mid:'a'}]});
 const staffDateRange=require('./date-range.js');
 const ctx={staffDateRange,options:{},snapshot:{cafe:{timezone:'UTC'},me:{role:'owner',can_review_bills:true}},ST:{lang:'ru',bills},bills:[],groups:[['new','',[]],['cooking','',[]],['ready','',[]]],L:orders,t:()=>'',Date,Math,Object,Intl,billOrders:id=>orders.filter(o=>o.bill===id),billTotal:()=>100,billChecks:()=>'',aggItems:o=>o.flatMap(x=>x.items),billLine:()=>'<li>Dish</li>',vnd:n=>String(n),esc:String};
 vm.createContext(ctx);vm.runInContext(tab+';this.tabs=tabs;',ctx);const closed=ctx.tabs.find(x=>x[0]==='closed')[2];assert.equal(closed.length,1);assert.equal(closed[0].id,'one','reviewed bills remain visible');
-vm.runInContext(src.slice(start,end)+';this.closedPanel=closedPanel;this.closedBillCard=closedBillCard;',ctx);
+vm.runInContext(src.slice(src.indexOf('function receiptGroups('),src.indexOf('function splitEditor('))+src.slice(start,end)+';this.closedPanel=closedPanel;this.closedBillCard=closedBillCard;',ctx);
 let html=ctx.closedPanel(closed);assert.match(html,/data-range-picker/);assert.match(html,/Удалённые счета/);assert.match(html,/data-restore-bill/);assert.match(html,/data-delete-bill/);assert.doesNotMatch(html,/data-review|Проверено|На проверке/);
 ctx.ST.closedDate='1999-01-01';html=ctx.closedPanel(closed);assert.match(html,/Закрытых счетов нет/);assert.doesNotMatch(html,/Стол 1/);
 ctx.snapshot.me={role:'waiter',can_review_bills:false};html=ctx.closedPanel(closed);assert.doesNotMatch(html,/Удалённые счета|data-delete-bill|data-restore-bill/);

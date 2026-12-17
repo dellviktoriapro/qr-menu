@@ -54,6 +54,9 @@ assert html.count(legacy_table) == 1
 html = html.replace(legacy_table, entry_table, 1)
 original = HERE.parent / 'chez' / 'guest-server.js'
 adapter = original.read_text(encoding='utf-8')
+# Table links must never fall back to Chez Oanh's remote checkout.
+adapter = adapter.replace('openPick=()=>valid(token)?sendOrder():openRemote();','openPick=()=>valid(token)?sendOrder():show(ui().scan);')
+adapter = adapter.replace('if(!valid(token)){openRemote();return}', 'if(!valid(token)){openPick();return}')
 adapter = adapter.replace(
     '/* Real server adapter for Chez Oanh only. Sun&Sea has its own independent cart. */',
     '/* Server-connected Sun&Sea guest orders; table QR and separate test entry QR. */',
