@@ -41,7 +41,7 @@ def build():
  table_body='''const tablesBody=()=>hallMap();'''
  chunks=[__import__('re').sub(r'const tablesBody=\(\)=>[^\n]+', table_body, x) for x in chunks]
  # A swipe invokes an explicit action, never whichever button happens to be last.
- chunks=[x.replace('const btn=[...c.querySelectorAll(".of .btn:not(.ghost)")].pop();', 'const btn=c.querySelector("[data-a=accept]")||c.querySelector("[data-serve-all]")||c.querySelector("[data-waiter-serve]")||(c.classList.contains("s-served")?c.querySelector(".of [data-a=bill]"):null);') for x in chunks]
+ chunks=[x.replace('const btn=[...c.querySelectorAll(".of .btn:not(.ghost)")].pop();', 'const btn=c.querySelector("[data-a=accept]")||(c.classList.contains("s-served")?c.querySelector(".of [data-a=bill]"):null);') for x in chunks]
  chunks=[x.replace('<span class="tot">${vnd(tot(o))}', '<span class="tot"><small>${ST.lang==="vi"?"Tổng":"Итого"}</small>${vnd(tot(o))}')
           .replace('${esc(stLabel(o.status))}', '${o.status==="ready"&&ST.lang==="ru"?"Готово к подаче":esc(stLabel(o.status))}') for x in chunks]
  chunks=[x.replace('  swipeCards(el);', '') for x in chunks]
@@ -81,7 +81,15 @@ orderLines=(o,opts={})=>`<div class="order-stations">${["kitchen","bar"].map(sco
  const items=stationItems(o,scope);if(!items.length)return "";
  const state=o.status==="served"||o.stationServedAt?.[scope]?"served":stationReady(o,scope)?"ready":["new","accepted"].includes(o.status)?"waiting":"cooking";
  const label=ST.lang==="ru"?{served:"Вынесено",ready:"Готово к подаче",waiting:"Ожидает передачи",cooking:"Готовится"}[state]:{served:"Đã phục vụ",ready:"Có thể phục vụ",waiting:"Chờ chuyển",cooking:"Đang chuẩn bị"}[state];
- return `<section class="order-station is-${state}"><div class="order-station-head"><strong>${esc(t(scope==="bar"?"kBar":"kKitchen"))}</strong><span class="order-station-state">${features.kitchen===false?(ST.lang==="ru"?"В работе":"Đang xử lý"):label}</span>${features.service_confirmation && ["cooking","ready"].includes(o.status)&&!o.stationServedAt?.[scope]?`<button type="button" class="btn ghost sm" data-waiter-serve="${esc(o.id)}" data-station="${scope}">${ST.lang==="ru"?"Подтвердить подачу":"Đã phục vụ"}</button>`:""}</div><ul class="lines">${items.map(i=>`<li><span class="q">${i.qty}×</span><span class="n"><b>${esc(nm(i.mid,"vi"))}</b>${i.added?`<span class="badge-new">+</span>`:""}${ST.lang==="ru"?`<span class="tr">${esc(nm(i.mid,"ru"))}</span>`:o.lang!=="vi"?`<span class="tr">${esc(nm(i.mid,"en"))}</span>`:""}${i.note?`<span class="note">${esc(i.note)}</span>`:""}${i.done&&state==="cooking"?`<span class="item-ready">${ST.lang==="ru"?"Готово":"Đã xong"}</span>`:""}</span><span class="p">${vnd(M[i.mid].p*i.qty)}</span></li>`).join("")}</ul></section>`;
+ const name=t(scope==="bar"?"kBar":"kKitchen");
+ const status=features.kitchen===false?(ST.lang==="ru"?"В работе":"Đang xử lý"):label;
+ const heading=`<strong>${esc(name)}</strong><span class="order-station-state">${esc(status)}</span>`;
+ const key=o.id+":"+scope, saved=snapshot.floorMarks?.[key];
+ const checked=!!saved&&Object.keys(saved).length===items.length&&items.every(i=>saved[i.id]===i.qty);
+ const enabled=features.service_confirmation&&snapshot.floorMarks&&options.screen==="orders"&&["cooking","ready"].includes(o.status);
+ const mark=ST.lang==="ru"?"Вынесено":"Đã phục vụ";
+ const control=`<button type="button" class="order-station-head floor-toggle" data-ticket="${esc(o.id)}" data-area="${scope}" aria-pressed="${checked}" aria-label="${esc(name+' · '+mark)}">${heading}<span class="floor-check">${checked?"✓":"○"} ${mark}</span></button>`;
+ return `<section class="order-station is-${state}">${enabled?control:`<div class="order-station-head">${heading}</div>`}<ul class="lines">${items.map(i=>`<li><span class="q">${i.qty}×</span><span class="n"><b>${esc(nm(i.mid,"vi"))}</b>${i.added?`<span class="badge-new">+</span>`:""}${ST.lang==="ru"?`<span class="tr">${esc(nm(i.mid,"ru"))}</span>`:o.lang!=="vi"?`<span class="tr">${esc(nm(i.mid,"en"))}</span>`:""}${i.note?`<span class="note">${esc(i.note)}</span>`:""}${i.done&&state==="cooking"?`<span class="item-ready">${ST.lang==="ru"?"Готово":"Đã xong"}</span>`:""}</span><span class="p">${vnd(M[i.mid].p*i.qty)}</span></li>`).join("")}</ul></section>`;
  }).join("")}</div>`;
 // Authoritative commands replace all business mutations; preferences remain local.
 setStop=(key,on)=>{const item=stopMenu[Number(key.split('|')[1])];if(item)return options.onCommand('stop',{item_id:item.id,stopped:on})};
@@ -156,15 +164,7 @@ el.querySelectorAll('[data-print-bill]').forEach(button=>button.onclick=()=>prin
 const showBillPreview=previewBill;
 el.querySelectorAll('.oc [data-a="bill"]').forEach(button=>button.onclick=()=>showBillPreview(button.dataset.id));
 
-el.querySelectorAll('[data-waiter-serve]').forEach(button=>button.onclick=()=>{const o=ST.orders.find(o=>o.id===button.dataset.waiterServe);options.onServe?.(o.id,o.version,button.dataset.station)});
-// Each station is saved separately; the server supplies the next order version.
-el.querySelectorAll('.oc').forEach(card=>{
- const stationButtons=[...card.querySelectorAll('[data-waiter-serve]')];
- if(stationButtons.length<2)return;
- const button=document.createElement('button');button.type='button';button.className='btn sm';button.dataset.serveAll='';button.textContent=ST.lang==='ru'?'Подтвердить всё':'Đã phục vụ tất cả';
- button.onclick=async()=>{button.disabled=true;const first=stationButtons[0];const order=ST.orders.find(o=>o.id===first.dataset.waiterServe);if(order)await options.onServeAll?.(order.id,order.version,stationButtons.map(b=>b.dataset.station));};
- card.querySelector('.of')?.append(button);
-});
+'''+(HERE/'floor-marks.js').read_text(encoding='utf8')+r'''
 swipeCards(el);
 if(options.screen==='tables'||options.screen==='history'){el.querySelector('.tabs')?.closest('.row')?.remove();el.querySelector('.waiter-secondary')?.remove()}
 if(el.querySelector('[data-range-picker]')){const isHistory=options.screen==='history';const h=options.history;staffDateRange.bind(el,{start:isHistory?(h?.start||h?.day||''):(ST.closedStart||ST.closedDate||''),end:isHistory?(h?.end||h?.day||''):(ST.closedEnd||ST.closedDate||''),lang:ST.lang,timezone:snapshot.cafe.timezone||'Asia/Ho_Chi_Minh',onApply:(start,end)=>{if(isHistory){if(start)options.onHistoryRange?.(start,end);else options.onHistory?.(null)}else{ST.closedDate='';ST.closedStart=start;ST.closedEnd=end;save();options.onRender()}}});}

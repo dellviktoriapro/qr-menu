@@ -49,7 +49,7 @@ const adminUi=(()=>{
  function formError(d,e){let n=d.querySelector('[data-error]');if(!n){n=document.createElement('p');n.dataset.error='';n.setAttribute('role','alert');d.append(n)}n.textContent=error(e)}
  function editCafe(c){const d=dialog(c?'Изменить кафе':'Новое кафе',`<form class="admin-form"><label>Название<input name="name" required maxlength="160" value="${esc(c?.name||'')}"></label>${c?'':'<label>Адрес кафе в системе<input name="slug" required pattern="[a-z0-9][a-z0-9-]{1,62}" placeholder="cafe-name" minlength="2" maxlength="63"></label><p class="muted">Латинские буквы, цифры и дефис.</p>'}<button class="primary">${c?'Сохранить':'Добавить кафе'}</button></form>`);const request=crypto.randomUUID();d.querySelector('form').onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector('button');btn.disabled=true;try{const f=new FormData(e.target);await command(c?'rename':'create',c?{cafe_id:c.id,name:f.get('name')}:{name:f.get('name'),slug:f.get('slug')},request);d.close();await load()}catch(x){formError(d,x)}finally{btn.disabled=false}}}
  async function featureSettings(c,host){
-  const fields={kitchen:'Кухня и бар',service_confirmation:'Подача по станциям',online:'Онлайн-заказы',booking:'Бронь столов',split:'Разделение счёта официантом'};
+  const fields={kitchen:'Кухня и бар',service_confirmation:'Отметка «Вынесено» для кухни и бара',online:'Онлайн-заказы',booking:'Бронь столов',split:'Разделение счёта официантом'};
   host.textContent='Загрузка настроек…';
   try{
    let data=await rpc('rp_admin_features',{c:c.id});

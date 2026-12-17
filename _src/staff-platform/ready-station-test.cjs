@@ -6,7 +6,7 @@ const source = fs.readFileSync(__dirname + '/flow-ui.js', 'utf8');
 const pick = name => source.split('\n').find(line => line.startsWith(`function ${name}(`));
 const grouped = source.slice(source.indexOf('orderLines=(o,opts={})=>'), source.indexOf('// Authoritative commands'));
 const context = {
-  options: {onServe(){}},snapshot:{me:{role:'waiter'}},directService:true,
+  features:{service_confirmation:true},options: {screen:'orders'},snapshot:{floorMarks:{},me:{role:'waiter'}},directService:true,
   ST: {lang: 'ru'},
   M: {food: {st: 'k', p: 95000}, drink: {st: 'b', p: 35000}},
   t: key => ({kKitchen: 'Кухня', kBar: 'Бар'})[key],
@@ -28,14 +28,10 @@ const order = {id: 'order-1', waiter:'me',status: 'cooking', lang: 'vi', station
 ]};
 const html = context.lines(order);
 assert.match(html, /is-cooking[\s\S]*Кухня[\s\S]*Готовится[\s\S]*Bánh pie bắp cải/);
-assert.match(html, /is-ready[\s\S]*Бар[\s\S]*Можно вынести[\s\S]*Sài Gòn Special/);
-assert.match(context.actions(order), /data-scope="bar"[\s\S]*Бар: вынесено/);
-assert.doesNotMatch(context.actions(order), /data-scope="kitchen"/);
-context.ST.me='me';
-assert.match(context.lines(order),/data-waiter-serve="order-1" data-station="kitchen"/);
-assert.match(context.lines(order),/data-waiter-serve="order-1" data-station="bar"/);assert.match(context.lines(order),/Вынес/);assert.doesNotMatch(context.lines(order),/Кухня: готово|Бар: готово/);
-context.directService=false;
-assert.doesNotMatch(context.lines(order),/data-waiter-serve="order-1" data-station="kitchen"/,'other cafes wait for kitchen readiness');
-assert.match(context.lines(order),/data-waiter-serve="order-1" data-station="bar"/,'ready bar remains available');
-context.ST.me='other';assert.doesNotMatch(context.lines(order),/data-waiter-serve/);
-console.log('PASS ready bar items are separated from cooking kitchen items');
+assert.match(html, /is-ready[\s\S]*Бар[\s\S]*Готово к подаче[\s\S]*Sài Gòn Special/);
+assert.equal((html.match(/class="order-station-head floor-toggle"/g)||[]).length,2);
+assert.match(html,/data-area="kitchen" aria-pressed="false"/);
+assert.match(html,/data-area="bar" aria-pressed="false"/);
+context.features.service_confirmation=false;
+assert.doesNotMatch(context.lines(order),/floor-toggle/);
+console.log('PASS independent station controls');
