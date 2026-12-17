@@ -84,7 +84,7 @@ $('auth').addEventListener('submit',async e=>{
    $('password-confirm').hidden=true;$('password-confirm').required=false;$('password-confirm-label').hidden=true;
    sessionStorage.removeItem('rp-password-recovery');recovering=false;lastAuthUser=undefined;
    history.replaceState(null,'',location.pathname+location.search);
-   authenticated(recoverySession);message('Новый пароль сохранён. Загружаем ваш кабинет…');
+   authenticated(recoverySession);window.saveNotice.show('Новый пароль сохранён');message('Новый пароль сохранён. Загружаем ваш кабинет…');
    return;
   }
   const identity=$('email').value.trim(),password=$('password').value;

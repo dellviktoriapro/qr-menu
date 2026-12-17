@@ -808,3 +808,24 @@ body.admin-mode #admin-dialog .feature-settings button.primary,
   display:block; box-sizing:border-box; width:100%; aspect-ratio:1; object-fit:contain;
   padding:7px; background:white; border-radius:6px; margin-bottom:6px;
 }
+
+/* Keep confirmations visible above native dialogs and the mobile keyboard. */
+body #save-notice {
+  position:fixed; inset:calc(env(safe-area-inset-top, 0px) + 18px) 0 auto;
+  z-index:2147483647; margin:0 auto; width:fit-content; max-width:calc(100vw - 24px);
+  display:flex; align-items:center; gap:11px; padding:12px 18px 12px 13px;
+  box-sizing:border-box; pointer-events:none; overflow-wrap:anywhere;
+  background:linear-gradient(145deg,#28483e,#142e27);
+  color:#fffdf5; border:1px solid #ffffff42; border-radius:14px;
+  box-shadow:0 7px 24px #07191045,inset 0 1px #ffffff17;
+  font:600 15px/1.4 Manrope,system-ui,sans-serif; letter-spacing:normal; text-transform:none;
+}
+body #save-notice span {
+  display:grid; place-items:center; flex:none; width:26px; height:26px;
+  background:#ffcf80; color:#1c3029; font:bold 18px/1 system-ui; border-radius:50%;
+}
+body #save-notice[data-state=error] {background:#642f39}
+@media (prefers-reduced-motion:no-preference) {
+  body #save-notice {animation:save-appear .2s ease-out}
+  @keyframes save-appear {from {transform:translateY(-12px);opacity:0}}
+}

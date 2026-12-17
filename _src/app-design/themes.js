@@ -47,6 +47,7 @@ function themePicker(container,key,fallback,onChange,vi=false){
   button.onclick=()=>{
    if(t.id)localStorage.setItem(key,t.id);else localStorage.removeItem(key);
    sync();onChange(personalTheme(key,fallback));
+   window.saveNotice?.show(vi?'Đã lưu giao diện':'Оформление сохранено на устройстве');
   };
   group.append(button);
  }
