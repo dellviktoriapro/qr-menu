@@ -96,10 +96,11 @@ shutil.copyfile(here/'web-order.js',here.parents[1]/'sun-sea/web-order.js')
 
 categories={row['id']:row['n'] for row in runpy.run_path(str(here.parent/'sunsea/data.py'))['S']}
 (here.parents[1]/'sun-sea/order-categories.js').write_text('window.sunSeaOrderCategories='+json.dumps(categories,ensure_ascii=False)+';',encoding='utf-8')
-shutil.copyfile(here/'web-order-entry.js',here.parents[1]/'sun-sea/web-order-entry.js')
+entry_file=here.parents[1]/'sun-sea/web-order-entry.js'
+entry_file.write_text((here/'web-order-entry.js').read_text(encoding='utf8')+'\n'+(here/'menu-access.js').read_text(encoding='utf8').replace('__CAFE_SLUG__','sun-sea'),encoding='utf8')
 public_menu=here.parents[1]/'sun-sea/index.html'
 html=public_menu.read_text(encoding='utf-8')
-entry_hash=hashlib.sha256((here/'web-order-entry.js').read_bytes()).hexdigest()[:12]
+entry_hash=hashlib.sha256(entry_file.read_bytes()).hexdigest()[:12]
 entry=f'<script src="web-order-entry.js?v={entry_hash}"></script>'
 pattern=r'<script src="web-order-entry\.js(?:\?[^"]*)?"></script>'
 html=re.sub(pattern,'',html)

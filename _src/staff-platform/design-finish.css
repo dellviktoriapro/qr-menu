@@ -724,11 +724,55 @@ body.admin-mode #admin-dialog [data-close]{display:block;width:100%;min-height:4
 .flow-overlay .split-editor button:disabled {opacity:.55;cursor:default}
 .flow-overlay .split-footer {padding-top:14px}
 .flow-overlay .bill-issue-actions {display:flex;flex-wrap:wrap;gap:8px}
-#admin-dialog .feature-settings {display:grid;gap:10px}
-#admin-dialog .feature-settings label {display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:38px}
-#admin-dialog .feature-settings input[type=checkbox] {width:20px;height:20px;min-height:0;margin:0;accent-color:var(--design-accent,#cfa269)}
-#admin-dialog .feature-settings input[type=date] {max-width:100%;width:auto}
-#admin-dialog .feature-settings small {line-height:1.5}
+
+body.admin-mode #admin-dialog,
+body.operations-mode #operation-dialog {
+ box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);
+ background:linear-gradient(145deg,color-mix(in srgb,var(--op-raised,#284638) 95%,transparent),var(--op-panel,#152a21))!important;
+ color:var(--op-ink,#fff4e5);backdrop-filter:blur(16px);
+ box-shadow:inset 0 1px 1px #fff3,0 18px 46px #07170f66!important;
+}
+body.admin-mode #admin-dialog {--op-raised:#284638;--op-panel:#152a21;--op-ink:#fff4e5}
+#operation-dialog #incoming-prepare legend {padding:0;color:var(--op-muted,inherit);font-size:14px}
+#operation-dialog #incoming-prepare .incoming-wishes {display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0 16px}
+#operation-dialog #incoming-prepare .incoming-wishes label {display:flex;align-items:center;gap:5px;margin:0;font-size:13px}
+#operation-dialog #incoming-prepare .incoming-wishes input {margin:0;accent-color:var(--op-block2,#ffc96a)}
+#operation-dialog #incoming-prepare .incoming-note-line>strong {display:block}
+@media(max-width:480px){body.operations-mode #operation-dialog{padding:16px}}
+/* Subscription and incoming checks share the raised surface of their dialog. */
+#admin-dialog .feature-settings {display:grid;gap:14px}
+#admin-dialog .feature-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+#admin-dialog .feature-grid label {display:flex;align-items:center;gap:8px;margin:0;min-height:42px;font:500 14px/1.35 Manrope,system-ui;overflow-wrap:anywhere}
+#admin-dialog .feature-grid label:last-child {grid-column:1/-1}
+#admin-dialog .feature-grid input[type=checkbox] {flex:none;width:18px;height:18px;min-height:0;margin:0;accent-color:#ffc96a}
+body.admin-mode #admin-dialog .feature-settings input[type=date],
+#operation-dialog #incoming-prepare :is(textarea,select,input:not([type=checkbox])) {
+ box-sizing:border-box;min-width:0;width:100%;margin:6px 0;padding:11px 12px;border-radius:10px;
+ background:rgba(155,170,150,.13)!important;color:inherit!important;border:1px solid #9baa964d!important;
+ box-shadow:inset 0 2px 5px #041b1126!important;font:500 16px/1.4 Manrope,system-ui
+}
+#admin-dialog .feature-settings input[type=date] {display:block;color-scheme:dark}
+body.admin-mode #admin-dialog .feature-settings button.primary,
+#operation-dialog #incoming-prepare button[type=submit] {
+ width:100%;padding:13px;border:0!important;border-radius:11px;color:#382408!important;
+ background:linear-gradient(165deg,#ffdf87,#ffae3e 87%)!important;
+ box-shadow:inset 0 1px 1px #fff9,0 3px #a6631e,0 7px 14px #08120c44!important;
+ font:700 15px/1.35 Manrope,system-ui
+}
+#admin-expiry>div,#subscription-notice:not([hidden]) {background:linear-gradient(110deg,#ffe7b2,#e3ba7b);color:#392b19;padding:10px 14px;margin:8px 0;border-radius:10px;box-shadow:inset 0 1px #fff8,0 5px 12px #07170f33;font:600 14px/1.4 Manrope,system-ui}
+#operation-dialog #incoming-prepare :is(fieldset,details,summary,.incoming-note-line) {
+ background:none!important;box-shadow:none!important;border:none!important;min-width:0;padding:0;margin:0
+}
+#operation-dialog #incoming-prepare .incoming-note-line {padding:12px 0;border-bottom:1px solid #9baa9640!important;overflow-wrap:anywhere}
+#operation-dialog #incoming-prepare .incoming-note-line:has(.incoming-notes:not([open])) {display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;gap:8px}
+#operation-dialog #incoming-prepare .incoming-notes summary {justify-content:center;width:38px;height:38px;border-radius:50%;background:#9baa9626!important}
+#operation-dialog #incoming-prepare .incoming-notes summary:focus:not(:focus-visible){outline:0}
+#operation-dialog #incoming-prepare .incoming-menu-picker {margin:12px 0}
+#operation-dialog #incoming-prepare .incoming-menu-picker summary {padding:9px 0;font-weight:600}
+#operation-dialog #incoming-prepare .incoming-note-tags {display:flex;gap:6px;flex-wrap:wrap}
+#operation-dialog #incoming-prepare .incoming-note-tags button {min-height:32px;padding:6px 9px;font-size:13px;border:0!important;background:#9baa9626!important;border-radius:18px}
+@media(max-width:370px){#admin-dialog .feature-grid label{font-size:13px;gap:5px}}
+
 #operations-root .original-staff .payqr label.upl {position:relative;display:inline-flex;align-items:center;justify-content:center;white-space:normal;overflow-wrap:anywhere;min-height:44px;cursor:pointer}
 #operations-root .original-staff .payqr label.upl input[type=file] {position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer}
 #operations-root .original-staff .payqr label.upl:focus-within {outline:2px solid currentColor}

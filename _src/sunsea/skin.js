@@ -57,3 +57,20 @@ function observeMenuPhotos(){
  }),{rootMargin:'220px 0px'});
  images.forEach(img=>menuPhotoObserver.observe(img));
 }
+
+// Keep the active query visible until the guest clears or closes the search.
+const searchToggle=document.getElementById('menu-search');
+const searchField=document.getElementById('q');
+function toggleMenuSearch(){
+ const open=searchToggle.getAttribute('aria-expanded')!=='true';
+ searchToggle.setAttribute('aria-expanded',String(open));
+ searchField.classList.toggle('expanded',open);
+ if(open)searchField.focus();
+ else{
+  searchField.value='';
+  searchField.dispatchEvent(new Event('input',{bubbles:true}));
+  searchToggle.focus();
+ }
+}
+searchToggle.addEventListener('click',toggleMenuSearch);
+searchField.addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenuSearch()});

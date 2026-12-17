@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const page=await browser.newPage({viewport:{width:390,height:844},locale:'ru-RU',hasTouch:true});
   page.setDefaultTimeout(4000);
   page.on('pageerror',e=>console.error(venue,e.message));
-  let items=[],sent;
+  let items=[],sent,enabled=true;
   await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.hostname==='fixture.invalid'){
@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, OPTIONS'};
    if(req.method()==='OPTIONS')return route.fulfill({headers,body:''});
    if(url.pathname.endsWith('/rp_web_submit'))sent=req.postDataJSON();
-   return route.fulfill({headers,json:{items,ok:true,enabled:true,online:true,booking:true}});
+   return route.fulfill({headers,json:{items,ok:true,enabled,online:true,booking:true}});
   });
   await page.goto('https://fixture.invalid/'+venue+'/index.html',{waitUntil:'domcontentloaded'});
   const sun=venue==='sun-sea';
@@ -32,10 +32,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   try{
    await click('#gate [data-l="ru"]');
    if(sun){
+    assert(await page.isHidden('#cur'));
+    assert(await page.isHidden('#q'));
+    await click('#menu-search');
+    assert(await page.isVisible('#q'));
+    await click('#menu-search');
     await click('#sunsea-online-order');
     await click('#online-order-dialog .dismiss-x');
+    await page.evaluate(()=>{
+     window.flights=0;
+     new MutationObserver(records=>{
+      for(const r of records)for(const node of r.addedNodes)if(node.matches?.('img.fly'))window.flights++;
+     }).observe(document.body,{childList:true});
+    });
     await click('#menu [data-online][data-delta="1"]');
+    assert.equal(await page.evaluate(()=>window.flights),1);
     await click('#sunsea-online-order');
+    assert(await page.locator('.online-line').evaluate(el=>el.scrollWidth<=el.clientWidth));
     await click('#online-order-dialog summary');
     await click('[data-tag]');
     await page.fill('#online-phone','+84901234567');
@@ -49,11 +62,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     await page.fill('dialog[open] input[type=tel]','+84901234567');
     await click('dialog[open] [type=submit]');
    }
-   await page.waitForFunction(()=>document.body.innerText.includes('Заказ отправлен'));
+   await page.waitForFunction(()=>document.body.innerText.includes('Спасибо за ваш заказ!'));
    assert.equal(sent.channel,'online');assert.equal(sent.items[0].quantity,1);
    assert.equal(sent.slug,sun?'sun-sea':'chez-oanh-test');
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-   console.log('PASS mobile online checkout',venue);
+   enabled=false;
+   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+   await page.getByText('Кафе временно недоступно',{exact:true}).waitFor();
+   console.log('PASS mobile online checkout and pause',venue);
   }catch(e){console.error(await page.locator('body').innerText().then(s=>[s.slice(0,125),s.slice(-210)]));throw e}
   await page.close();
  }

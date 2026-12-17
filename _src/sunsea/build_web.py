@@ -229,11 +229,12 @@ rep('r.scrollTo({left:a.offsetLeft-r.clientWidth/2+a.clientWidth/2,behavior:"smo
 # One responsive navigation: sidebar on desktop, top toolbar on phones.
 rep('function renderCats(){', open('skin.js', encoding='utf-8').read() + '\nfunction renderCats(){')
 # The existing currency selector remains available in the search toolbar.
+rep('cur=(c&&CUR[c])?c:LANGS.find(x=>x.k===l).c','cur=LANGS.find(x=>x.k===l).c')
 rate='<div class="rate"><select class="cur" id="cur" aria-label="Currency"></select><span id="rate"></span></div>'
 rep('  ' + rate + '\n', '')
 language_button=re.search(r'<button class="langbtn".*?</button>', s).group(0)
 rep(language_button, '')
-rep('<div class="srow">', '<div class="srow"><div class="nav-info"><a class="restaurant-info" href="#about" id="aboutLnk"></a>' + language_button + '</div>' + rate)
+rep('<div class="srow">', '<div class="srow"><div class="nav-info"><a class="restaurant-info" href="#about" id="aboutLnk"></a>' + language_button + '</div>' + rate + '<button type="button" id="menu-search" aria-label="Поиск" aria-expanded="false" aria-controls="q"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>')
 rep('<a class="hlink" href="#about" id="aboutLnk"></a>', '')
 # Hidden section medals were still requesting images, despite display:none.
 rep('<div class="medals">${md.map(p=>`<img src="${PH[p]}" alt="">`).join("")}</div>', '')

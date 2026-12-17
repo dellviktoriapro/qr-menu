@@ -27,32 +27,32 @@ function start(){
   fade=setTimeout(()=>notice.textContent='',1800);
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)button.animate?.([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:260});
  }
- rpc('rp_menu_features',{venue:'sun-sea'}).then(flags=>{
-  if(!flags)return;
-  if(!flags.enabled||!flags.online)button.style.setProperty('display','none','important');
-  if(!flags.enabled||!flags.booking)host.querySelectorAll('button:not(#sunsea-online-order)').forEach(b=>b.style.setProperty('display','none','important'));
-  if(!flags.enabled||(!flags.online&&!flags.booking))host.style.setProperty('display','none','important');
- }).catch(()=>{});
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
  function paint(){button.textContent=active?'🛒 Мой заказ · '+[...selected.values()].reduce((a,i)=>a+i.quantity,0):({ru:'Заказать онлайн',vi:'Đặt món trực tuyến',en:'Order online',de:'Online bestellen',ko:'온라인 주문',zh:'在线点餐'})[language()]||'Order online'}
  function show(html){dialog.innerHTML=html;if(!dialog.open)dialog.showModal();dialog.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dialog.close())}
  function refresh(){render();paint()}
- function change(key,delta){if(pending||busy)return;const item=catalog.get(key);if(!item)return;const old=selected.get(item.id),quantity=Math.max(0,Math.min(50,(old?.quantity||0)+delta));if(quantity)selected.set(item.id,{...item,quantity,note:old?.note||''});else selected.delete(item.id);refresh();if(!dialog.open)feedback(item)}
+ function change(key,delta,img){if(pending||busy)return;const item=catalog.get(key);if(!item)return;const old=selected.get(item.id),quantity=Math.max(0,Math.min(50,(old?.quantity||0)+delta));if(quantity)selected.set(item.id,{...item,quantity,note:old?.note||''});else selected.delete(item.id);refresh();if(!dialog.open){
+  feedback(item);
+  if(img&&quantity>(old?.quantity||0))flyToCart(img,button);
+ }}
  let contact='';
  function basket(){
-  show('<h2>Мой заказ</h2><form id="online-checkout">'+[...selected.values()].map(i=>'<article><strong>'+h(name(i))+'</strong><p>'+money(i.price)+'</p><div class="online-quantity"><button type="button" data-online="'+h(i.localKey)+'" data-delta="-1" '+(pending?'disabled':'')+'>−</button><b>'+i.quantity+'</b><button type="button" data-online="'+h(i.localKey)+'" data-delta="1" '+(pending?'disabled':'')+'>+</button></div><details '+(i.note?'open':'')+'><summary>Пожелания к позиции</summary><div class="online-actions">'+(i.station==='bar'?['Без льда','Со льдом','Без сахара','Без молока']:['Не остро','Остро','Очень остро','Без лука','Без кинзы']).map(tag=>'<button type="button" data-tag="'+tag+'" '+(pending?'disabled':'')+'>'+tag+'</button>').join('')+'</div><textarea data-note="'+h(i.id)+'" maxlength="300" placeholder="Комментарий к блюду" aria-label="Комментарий к блюду" '+(pending?'disabled':'')+'>'+h(i.note)+'</textarea></details></article>').join('')+'<h3>Итого: '+money([...selected.values()].reduce((a,i)=>a+i.price*i.quantity,0))+'</h3><label for="online-phone">Телефон для связи</label><input id="online-phone" type="tel" autocomplete="tel" placeholder="+84 90 123 45 67" required maxlength="25" value="'+h(pending?.phone||contact)+'" '+(pending?'readonly':'')+'><p id="online-status" role="status"></p><div class="online-actions"><button type="button" data-close>Продолжить выбор</button><button type="submit" '+(!selected.size?'disabled':'')+'>'+(pending?'Повторить отправку':'Отправить заказ в кафе')+'</button></div></form>');
+  show('<h2>Мой заказ</h2><form id="online-checkout">'+[...selected.values()].map(i=>'<article><strong>'+h(name(i))+'</strong><div class="online-line"><span>'+money(i.price*i.quantity)+'</span><div class="online-quantity"><button type="button" data-online="'+h(i.localKey)+'" data-delta="-1" '+(pending?'disabled':'')+'>−</button><b>'+i.quantity+'</b><button type="button" data-online="'+h(i.localKey)+'" data-delta="1" '+(pending?'disabled':'')+'>+</button></div></div><details '+(i.note?'open':'')+'><summary>Пожелания к позиции</summary><div class="online-actions">'+(i.station==='bar'?['Без льда','Со льдом','Без сахара','Без молока']:['Не остро','Остро','Очень остро','Без лука','Без кинзы']).map(tag=>'<button type="button" data-tag="'+tag+'" '+(pending?'disabled':'')+'>'+tag+'</button>').join('')+'</div><textarea data-note="'+h(i.id)+'" maxlength="300" placeholder="Комментарий к блюду" aria-label="Комментарий к блюду" '+(pending?'disabled':'')+'>'+h(i.note)+'</textarea></details></article>').join('')+'<h3>Итого: '+money([...selected.values()].reduce((a,i)=>a+i.price*i.quantity,0))+'</h3><label for="online-phone">Телефон для связи</label><input id="online-phone" type="tel" autocomplete="tel" placeholder="+84 90 123 45 67" required maxlength="25" value="'+h(pending?.phone||contact)+'" '+(pending?'readonly':'')+'><p id="online-status" role="status"></p><div class="online-actions"><button type="button" data-close>Продолжить выбор</button><button type="submit" '+(!selected.size?'disabled':'')+'>'+(pending?'Повторить отправку':'Отправить заказ в кафе')+'</button></div></form>');
   dialog.querySelector('#online-phone').oninput=e=>contact=e.target.value;
   dialog.querySelectorAll('[data-note]').forEach(e=>e.oninput=()=>{if(!pending)selected.get(e.dataset.note).note=e.value});
-  dialog.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{
+  dialog.querySelectorAll('[data-tag]').forEach(b=>{
+   b.setAttribute('aria-pressed',String(b.closest('details').querySelector('textarea').value.split('; ').includes(b.dataset.tag)));
+   b.onclick=()=>{
    const input=b.closest('details').querySelector('textarea');
    const tag=b.dataset.tag,parts=input.value.split('; ').filter(Boolean);
    const conflict=['Остро','Не остро','Очень остро'].includes(tag)?['Остро','Не остро','Очень остро']:['Без льда','Со льдом'].includes(tag)?['Без льда','Со льдом']:[tag];
    const next=parts.filter(text=>!conflict.includes(text));
    if(!parts.includes(tag))next.push(tag);
-   if(next.join('; ').length<=300){input.value=next.join('; ');input.oninput()}
+   if(next.join('; ').length<=300){input.value=next.join('; ');input.oninput();b.parentNode.querySelectorAll("[data-tag]").forEach(tag=>tag.setAttribute("aria-pressed",String(next.includes(tag.dataset.tag))))}
+   }
   });
   dialog.querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy||!selected.size)return;const status=dialog.querySelector('#online-status');const phone=dialog.querySelector('#online-phone').value.replace(/[ ()-]/g,'');if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){status.textContent='Введите номер с кодом страны, например +84901234567.';return}busy=true;dialog.setAttribute('aria-busy','true');const submit=e.target.querySelector('[type=submit]');submit.disabled=true;
-   try{if(!pending){pending={slug:'sun-sea',r:crypto.randomUUID(),channel:'online',phone,items:[...selected.values()].map(i=>({id:i.id,price:i.price,quantity:i.quantity,note:i.note}))};localStorage.setItem(store,JSON.stringify(pending))}status.textContent='Отправляем заказ…';const result=await rpc('rp_web_submit',pending);if(!result?.ok)throw Error('NO_CONFIRMATION');localStorage.removeItem(store);pending=null;selected.clear();refresh();contact='';show('<h2>Заказ отправлен в кафе</h2><p>Официант свяжется с вами по указанному телефону.</p><button type="button" data-close>Вернуться к меню</button>')}
+   try{if(!pending){pending={slug:'sun-sea',r:crypto.randomUUID(),channel:'online',phone,items:[...selected.values()].map(i=>({id:i.id,price:i.price,quantity:i.quantity,note:i.note}))};localStorage.setItem(store,JSON.stringify(pending))}status.textContent='Отправляем заказ…';const result=await rpc('rp_web_submit',pending);if(!result?.ok)throw Error('NO_CONFIRMATION');localStorage.removeItem(store);pending=null;selected.clear();refresh();contact='';show('<h2>Спасибо за ваш заказ!</h2><p>Официант свяжется с вами по указанному телефону.</p><button type="button" data-close>Вернуться к меню</button>')}
    catch(error){
     if(/ITEM_OR_PRICE_CHANGED|SUBSCRIPTION_INACTIVE|ONLINE_DISABLED|INVALID_|RATE_LIMIT/.test(error.message)){
      pending=null;localStorage.removeItem(store);
@@ -62,7 +62,9 @@ function start(){
     status.textContent=/ITEM_OR_PRICE_CHANGED/.test(error.message)?'Цена или доступность блюда изменилась. Заказ не отправлен. Обратитесь в кафе.':'Нет подтверждения отправки. Нажмите повторно: второй заказ не создастся.';submit.textContent='Повторить отправку'}finally{dialog.removeAttribute('aria-busy');busy=false;submit.disabled=false}
   };
  }
- document.addEventListener('click',e=>{const b=e.target.closest('[data-online]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const inCart=dialog.contains(b);const phone=dialog.querySelector('#online-phone')?.value;change(b.dataset.online,+b.dataset.delta);if(inCart){basket();if(phone)dialog.querySelector('#online-phone').value=phone}},true);
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-online]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const inCart=dialog.contains(b);const phone=dialog.querySelector('#online-phone')?.value;const photo=b.closest('.tile')?.querySelector('img')||b.closest('#dish')?.querySelector('img');
+ const img=photo?{src:photo.currentSrc||photo.src,r:photo.getBoundingClientRect()}:null;
+ change(b.dataset.online,+b.dataset.delta,img);if(inCart){basket();if(phone)dialog.querySelector('#online-phone').value=phone}},true);
  button.onclick=async()=>{if(active){basket();return}if(busy)return;busy=true;button.disabled=true;
   try{const data=await rpc('rp_web_menu',{slug:'sun-sea'});if(!data?.items)throw Error('MENU_UNAVAILABLE');for(const item of data.items){const parts=item.key.split('|'),sec=SEC[parts[1]],dish=sec?.items[+parts[2]];if(!dish)continue;opts(dish).forEach((option,index)=>{if(option[1]===item.price&&(parts.length<4||+parts[3]===index)){const key=parts.slice(1,3).join('|')+'|'+index;catalog.set(key,{...item,localKey:key})}})}
    if(pending)for(const row of pending.items){const item=[...catalog.values()].find(i=>i.id===row.id);if(item)selected.set(row.id,{...item,...row})}
@@ -73,3 +75,45 @@ function start(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
+
+// Public menus must also respond when an already open cafe is paused.
+(function watchCafe(venue){
+ const endpoint='https://vppgtrbewgqigfinknex.supabase.co/rest/v1/rpc/rp_menu_features';
+ let blocked=false,reading=false;
+ async function check(){
+  if(document.hidden||reading)return;
+  reading=true;
+  try{
+   const response=await fetch(endpoint,{method:'POST',
+    headers:{'Content-Type':'application/json',apikey:'sb_publishable_02aoSyGU3H5SXUbsqwzeow_TyaxYKtq'},
+    body:JSON.stringify({venue}),signal:AbortSignal.timeout(10000)});
+   if(!response.ok)return;
+   const flags=await response.json();
+   if(!flags)return;
+   if(flags.enabled===false&&!blocked){
+    blocked=true;
+    document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+    const message=document.createElement('main');
+    message.textContent=({ru:'Кафе временно недоступно',vi:'Quán tạm thời không phục vụ'})[document.documentElement.lang]||'Café temporarily unavailable';
+    message.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;text-align:center;background:#192d23;color:#fff5dd;font:600 20px system-ui';
+    document.body.append(message);
+    for(const child of document.body.children)if(child!==message)child.inert=true;
+   }else if(blocked&&flags.enabled===true)location.reload();
+   if(!blocked){
+    const leads=document.getElementById('publicLeads');
+    if(leads){
+     for(const b of leads.querySelectorAll('button')){
+      const disabled=b.id==='sunsea-online-order'?flags.online===false:flags.booking===false;
+      if(disabled)b.style.setProperty('display','none','important');else b.style.removeProperty('display');
+     }
+     if(!flags.online&&!flags.booking)leads.style.setProperty('display','none','important');
+     else leads.style.removeProperty('display');
+    }
+   }
+  }catch{/* Keep the last state on network failure. The server checks every new order. */}
+  finally{reading=false}
+ }
+ check();
+ document.addEventListener('visibilitychange',check);
+ setInterval(check,30000);
+})('sun-sea');

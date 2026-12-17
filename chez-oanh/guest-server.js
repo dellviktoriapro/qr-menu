@@ -6,7 +6,7 @@ let token=valid(incoming)?incoming:sessionStorage.getItem('rp_chez_table'),testT
 testTable='';
 if(valid(incoming)){sessionStorage.setItem('rp_chez_table',incoming);history.replaceState(null,'',location.pathname+location.search)}
 const api=guestApi.create(),random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
-const ui=()=>lang==='ru'?{scan:'Отсканируйте QR на столе, чтобы отправить заказ.',wait:'Отправляем заказ…',saved:'Заказ сохранён на сервере. Официант его увидит.',retry:'Повторить отправку',back:'Вернуться к меню',pay:'Обратитесь к официанту для оплаты или запроса счёта. Оплата здесь автоматически не подтверждается.'}:lang==='vi'?{scan:'Quét mã QR trên bàn để gửi món.',wait:'Đang gửi…',saved:'Đã lưu đơn trên máy chủ. Nhân viên sẽ nhận được.',retry:'Thử lại',back:'Về thực đơn',pay:'Vui lòng liên hệ nhân viên để thanh toán hoặc yêu cầu hóa đơn.'}:{scan:'Scan the QR on your table to send your order.',wait:'Sending your order…',saved:'Your order is saved on the server for your waiter.',retry:'Retry sending',back:'Back to menu',pay:'Please contact your waiter for payment or the bill. Payment is not confirmed here.'};
+const ui=()=>lang==='ru'?{scan:'Отсканируйте QR на столе, чтобы отправить заказ.',wait:'Отправляем заказ…',saved:'Спасибо за ваш заказ!',retry:'Повторить отправку',back:'Вернуться к меню',pay:'Обратитесь к официанту для оплаты или запроса счёта. Оплата здесь автоматически не подтверждается.'}:lang==='vi'?{scan:'Quét mã QR trên bàn để gửi món.',wait:'Đang gửi…',saved:'Cảm ơn bạn đã đặt món!',retry:'Thử lại',back:'Về thực đơn',pay:'Vui lòng liên hệ nhân viên để thanh toán hoặc yêu cầu hóa đơn.'}:{scan:'Scan the QR on your table to send your order.',wait:'Sending your order…',saved:'Thank you for your order!',retry:'Retry sending',back:'Back to menu',pay:'Please contact your waiter for payment or the bill. Payment is not confirmed here.'};
 const dialogStyle=document.createElement('style');dialogStyle.textContent=`#guest-server-dialog{box-sizing:border-box;max-width:480px;width:calc(100% - 32px);padding:30px;border:1px solid #896837;border-top:4px solid var(--amber,#e39a3b);border-radius:20px;background:linear-gradient(145deg,#282018,#1b1611 72%);color:var(--ink,#f3ead9);font-family:var(--f-body,Montserrat,sans-serif);box-shadow:0 24px 70px #080603aa}#guest-server-dialog::backdrop{background:#080603b3;backdrop-filter:blur(5px)}#guest-server-dialog h2{margin:0 0 12px;color:var(--amber-2,#f2b65c);font:600 clamp(28px,6vw,36px)/1.1 var(--f-display,Georgia,serif)}#guest-server-dialog h2:empty{display:none}#guest-server-dialog p{margin:0 0 22px;color:var(--ink,#f3ead9);font-size:15px;line-height:1.6}#guest-server-dialog .guest-dialog-actions{display:flex;gap:10px;flex-wrap:wrap}#guest-server-dialog button{min-height:46px;padding:12px 20px;border-radius:12px;border:1px solid var(--amber,#e39a3b);background:var(--amber,#e39a3b);color:#21170e;font:600 14px var(--f-body,Montserrat,sans-serif);cursor:pointer;transition:transform .18s ease,background .18s ease,box-shadow .18s ease}#guest-server-dialog button:hover{transform:translateY(-2px);background:var(--amber-2,#f2b65c);box-shadow:0 8px 18px #0005}#guest-server-dialog button:focus-visible{outline:3px solid var(--amber-2,#f2b65c);outline-offset:3px}#guest-server-dialog button:disabled{opacity:.6;cursor:wait}#guest-server-dialog button[hidden]{display:none}@media(max-width:390px){#guest-server-dialog{padding:24px}#guest-server-dialog .guest-dialog-actions button{width:100%}}@media(prefers-reduced-motion:reduce){#guest-server-dialog button{transition:none}#guest-server-dialog button:hover{transform:none}}`;document.head.append(dialogStyle);
 const d=document.createElement('dialog');d.id='guest-server-dialog';const title=document.createElement('h2'),text=document.createElement('p'),actions=document.createElement('div'),retry=document.createElement('button'),back=document.createElement('button');actions.className='guest-dialog-actions';text.setAttribute('role','status');retry.type=back.type='button';actions.append(retry,back);d.append(title,text,actions);document.body.append(d);
 function pending(){try{return outbox?.pending()}catch{return true}}
@@ -113,3 +113,45 @@ $('pays')?.addEventListener('click',e=>{const b=e.target.closest('[data-pay]');i
 $('qrPaid')?.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();requestBill({method:'qr_transfer',check:qrCk||'',paid:true})},true);
 if(valid(token)||testTable)connect().then(()=>{poll();renderBar();if(pending())show(error(Error('PENDING')),true);else if(serviceQueue?.pending())requestBill(serviceQueue.pending())}).catch(e=>{if(testTable&&e.message==='TEST_TABLE_UNAVAILABLE'){sessionStorage.removeItem('rp_chez_test_table');testTable=''}else show(error(e))});
 })();
+
+// Public menus must also respond when an already open cafe is paused.
+(function watchCafe(venue){
+ const endpoint='https://vppgtrbewgqigfinknex.supabase.co/rest/v1/rpc/rp_menu_features';
+ let blocked=false,reading=false;
+ async function check(){
+  if(document.hidden||reading)return;
+  reading=true;
+  try{
+   const response=await fetch(endpoint,{method:'POST',
+    headers:{'Content-Type':'application/json',apikey:'sb_publishable_02aoSyGU3H5SXUbsqwzeow_TyaxYKtq'},
+    body:JSON.stringify({venue}),signal:AbortSignal.timeout(10000)});
+   if(!response.ok)return;
+   const flags=await response.json();
+   if(!flags)return;
+   if(flags.enabled===false&&!blocked){
+    blocked=true;
+    document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+    const message=document.createElement('main');
+    message.textContent=({ru:'Кафе временно недоступно',vi:'Quán tạm thời không phục vụ'})[document.documentElement.lang]||'Café temporarily unavailable';
+    message.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;text-align:center;background:#192d23;color:#fff5dd;font:600 20px system-ui';
+    document.body.append(message);
+    for(const child of document.body.children)if(child!==message)child.inert=true;
+   }else if(blocked&&flags.enabled===true)location.reload();
+   if(!blocked){
+    const leads=document.getElementById('publicLeads');
+    if(leads){
+     for(const b of leads.querySelectorAll('button')){
+      const disabled=b.id==='sunsea-online-order'?flags.online===false:flags.booking===false;
+      if(disabled)b.style.setProperty('display','none','important');else b.style.removeProperty('display');
+     }
+     if(!flags.online&&!flags.booking)leads.style.setProperty('display','none','important');
+     else leads.style.removeProperty('display');
+    }
+   }
+  }catch{/* Keep the last state on network failure. The server checks every new order. */}
+  finally{reading=false}
+ }
+ check();
+ document.addEventListener('visibilitychange',check);
+ setInterval(check,30000);
+})('chez-oanh-test');

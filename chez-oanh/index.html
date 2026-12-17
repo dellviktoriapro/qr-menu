@@ -468,6 +468,9 @@ section.s{scroll-margin-top:calc(var(--stickh,130px) + 8px)!important;padding-bl
 #tbl .acts button.tip{border-color:rgba(239,154,106,.6);background:linear-gradient(160deg,rgba(239,154,106,.18),rgba(239,154,106,.05))}
 #tbl .acts button.tip svg{color:#ef9a6a}
 #tbl .hint2{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+#sheet .line-wishes button.chip[data-option]{font:500 13px/1.3 var(--f-body,Arial);padding:6px 9px;min-height:32px;background:color-mix(in srgb,currentColor 7%,transparent);border:0;border-radius:18px}
+#sheet .line-wishes button.chip[data-option][aria-pressed=true]{background:var(--amber,#efa83c);color:#241c13}
+@media(max-width:390px){#sheet .line-wishes button.chip[data-option]{font-size:12px;padding:6px 7px}}
 /* ===== dish sheet, fly-to-cart, live status ===== */
 #dish .panel{padding:0 0 calc(18px + env(safe-area-inset-bottom,0px));overflow-x:hidden}
 .dhero{position:relative;aspect-ratio:4/3;max-height:52vh;overflow:hidden;background:var(--card)}
@@ -487,7 +490,7 @@ section.s{scroll-margin-top:calc(var(--stickh,130px) + 8px)!important;padding-bl
 #dOpts .step button{width:36px;height:36px}
 #dish.out #dOpts{opacity:.5}
 .tile,.it[data-d]{cursor:pointer}
-.fly{position:fixed;z-index:70;border-radius:14px;object-fit:cover;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.fly{position:fixed;z-index:140;border-radius:14px;object-fit:cover;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 .bar .cap.bump .gs{animation:capb .45s cubic-bezier(.3,1.8,.5,1)}
 @keyframes capb{40%{transform:scale(1.3)}}
 .bar .cap.live .mid small{color:var(--amber-2)}
@@ -1066,12 +1069,12 @@ $("dX").addEventListener("click",closeDish);
 $("dish").addEventListener("click",e=>{if(e.target===$("dish"))closeDish()});
 $("dImg").addEventListener("click",()=>{const [sid,i]=DISH.split("|");const it=SEC[sid].items[+i];$("lbImg").src=PH[it[6]];$("lbCap").textContent=it[IDX[lang]];$("lbNote").textContent=GEN.has(it[6])?T[lang].ph2:T[lang].ph;$("lb").hidden=false});
 /* a photo flies into the capsule when a dish is added */
-function flyToCart(img){try{if(!img||matchMedia("(prefers-reduced-motion: reduce)").matches)return;const a=img.r;if(!a||!a.width)return;
-  const tgt=$("capG").getBoundingClientRect();const f=document.createElement("img");f.src=img.src;f.alt="";f.className="fly";const w=Math.min(110,a.width),h=w*(a.height/a.width||1);
+function flyToCart(img,target=$("capG")){try{if(!img||matchMedia("(prefers-reduced-motion: reduce)").matches)return;const a=img.r;if(!a||!a.width)return;
+  const tgt=target.getBoundingClientRect();const f=document.createElement("img");f.src=img.src;f.alt="";f.className="fly";const w=Math.min(110,a.width),h=w*(a.height/a.width||1);
   Object.assign(f.style,{left:(a.left+a.width/2-w/2)+"px",top:(a.top+a.height/2-h/2)+"px",width:w+"px",height:h+"px"});document.body.appendChild(f);
   const dx=tgt.left+tgt.width/2-(a.left+a.width/2),dy=tgt.top+tgt.height/2-(a.top+a.height/2);
   const an=f.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.16)`,opacity:.6}],{duration:650,easing:"cubic-bezier(.5,-.25,.6,1)",fill:"forwards"});
-  const done=()=>{f.remove();const c=$("cap");c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump")};an.onfinish=done;setTimeout(()=>{if(f.isConnected)done()},800);
+  const done=()=>{f.remove();const c=target===$("capG")?$("cap"):target;c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump")};an.onfinish=done;setTimeout(()=>{if(f.isConnected)done()},800);
   try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}catch(e){}}
 let tt;function toast(m){$("toast").textContent=m;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,2200)}
 $("wifiBtn").addEventListener("click",()=>{try{navigator.clipboard.writeText("marina12345").then(()=>toast(T[lang].copied),()=>toast(T[lang].copyFail))}catch(e){toast(T[lang].copyFail)}});
@@ -1120,4 +1123,4 @@ function spy(){if(io)io.disconnect();if(!("IntersectionObserver" in window))retu
   if(l&&T[l]){lang=l;cur=(c&&CUR[c])?c:LANGS.find(x=>x.k===l).c;$("cur").value=cur;render()}
   else{lang="ru";cur="RUB";$("cur").value=cur;render();lang=null;openGate();lang="ru"}})();
 </script>
-<script>(function n(i){if(i>5)return;var s=document.createElement("script");s.src="ph"+i+".js";s.onload=s.onerror=function(){n(i+1)};document.body.appendChild(s)})(1)</script><!-- connected-guest-start --><script src="guest-outbox.js?v=20261216-remote"></script><script src="guest-api.js?v=20261216-remote"></script><script src="guest-service-core.js?v=20261216-remote"></script><script src="guest-line-options.js?v=20261216-remote"></script><script src="guest-server.js?v=20261216-remote"></script><!-- connected-guest-end --><script src="../app/dialog-controls.js?v=b63d3ca6cb1f"></script></body></html>
+<script>(function n(i){if(i>5)return;var s=document.createElement("script");s.src="ph"+i+".js";s.onload=s.onerror=function(){n(i+1)};document.body.appendChild(s)})(1)</script><!-- connected-guest-start --><script src="guest-outbox.js?v=20261217-access"></script><script src="guest-api.js?v=20261217-access"></script><script src="guest-service-core.js?v=20261217-access"></script><script src="guest-line-options.js?v=20261217-access"></script><script src="guest-server.js?v=20261217-access"></script><!-- connected-guest-end --><script src="../app/dialog-controls.js?v=b63d3ca6cb1f"></script></body></html>

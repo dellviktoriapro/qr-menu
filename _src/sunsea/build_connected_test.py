@@ -100,6 +100,7 @@ assert "entryToken=valid(incoming)?null:valid(entryIncoming)" in adapter and "ap
 assert "'sunsea|'+" in adapter and 'rp_sunsea_test_entry' in adapter
 guard="if(!valid(incoming)&&(valid(entryIncoming)||valid(sessionStorage.getItem('rp_sunsea_test_entry'))))return;"
 adapter=adapter.replace("let visitSecret=null",guard+"\nlet visitSecret=null",1)
+adapter+='\n'+(HERE.parent/'staff-platform/menu-access.js').read_text(encoding='utf8').replace('__CAFE_SLUG__','sun-sea')
 (PUBLIC / 'guest-server-test.js').write_text(adapter, encoding='utf-8')
 
 html = html.replace('const paidChecks=()=>', 'let serverPaidChecks=null;const paidChecks=()=>serverPaidChecks?serverPaidChecks():')

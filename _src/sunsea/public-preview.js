@@ -7,7 +7,7 @@ const PUBLIC_PREVIEW=(()=>{
 })();
 if(PUBLIC_PREVIEW){
  const copies={
- ru:{pre:'Сделать предзаказ',book:'Забронировать столик',note:'Бронь подтверждается рестораном.',missing:'Контакт ресторана ещё не подключён.'},
+ ru:{pre:'Сделать предзаказ',book:'Бронь стола',note:'',missing:'Контакт ресторана ещё не подключён.'},
  de:{"pre":"Vorbestellen","book":"Tisch reservieren","note":"Die Reservierung wird vom Restaurant bestätigt.","missing":"Die Kontaktdaten des Restaurants wurden noch nicht hinterlegt."},
  en:{pre:'Pre-order',book:'Book a table',note:'Table bookings are confirmed by the restaurant.',missing:'Restaurant contact has not been connected yet.'},
  vi:{pre:'Đặt món trước',book:'Đặt bàn',note:'Nhà hàng sẽ xác nhận yêu cầu đặt bàn.',missing:'Chưa kết nối thông tin liên hệ của nhà hàng.'},
