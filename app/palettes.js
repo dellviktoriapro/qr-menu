@@ -21,3 +21,34 @@ terrace.vars.signalText='#A74C37';
 terrace.vars.block2Ink='#101E28';
 terrace.vars.accentInk='#101E28';
 function applyTheme(id){const theme=THEMES.find(t=>t.id===id)||THEMES[0];Object.entries(theme.vars).forEach(([k,v])=>document.documentElement.style.setProperty('--'+k,v));document.documentElement.dataset.palette=theme.id;return theme}
+
+function personalTheme(key,fallback){
+ const id=localStorage.getItem(key);
+ return THEMES.find(t=>t.id===id)||THEMES.find(t=>t.id===fallback)||THEMES[0];
+}
+function themePicker(container,key,fallback,onChange,vi=false){
+ const section=document.createElement('section');
+ section.className='personal-themes';
+ const title=document.createElement('h2');
+ title.textContent=vi?'Giao diện trên thiết bị này':'Оформление на этом устройстве';
+ section.append(title);
+ const group=document.createElement('div');
+ group.className='theme-choices';
+ const sync=()=>group.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.value===(localStorage.getItem(key)||'')));
+ for(const t of [...THEMES,{id:'',name:vi?'Mặc định':'По умолчанию'}]){
+  const button=document.createElement('button');
+  button.type='button';button.value=t.id;
+  button.textContent=vi?({pine:'Vườn đêm',wine:'Đỏ rượu vang',sage:'Xanh lá nhạt',atelier:'Hiên biển'}[t.id]||t.name):t.name;
+  if(t.colors){
+   const sample=document.createElement('i');
+   sample.style.background='linear-gradient(125deg,'+t.colors.join(',')+')';
+   button.prepend(sample);
+  }
+  button.onclick=()=>{
+   if(t.id)localStorage.setItem(key,t.id);else localStorage.removeItem(key);
+   sync();onChange(personalTheme(key,fallback));
+  };
+  group.append(button);
+ }
+ sync();section.append(group);container.append(section);
+}

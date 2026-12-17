@@ -60,7 +60,7 @@ function renderStaff(el,options){
 function renderProfile(el,options){const {data}=options,me=data.members.find(x=>x.id===data.me);if(!me)return;el.classList.add('original-report','original-staff');const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 '''+strings+'''
  S.ru.tipQrH='Ваш банковский QR для прямых переводов чаевых.';const t=k=>S[options.lang||'ru'][k];me.tipQr=me.tip_url||'';const ST={payQr:data.settings.payment_url||'',rev:data.settings.reviews||{}};
- el.innerHTML=`<div class="card"><div class="row"><h2>${esc(me.name)}</h2><button type="button" id="staff-shift">${me.on_shift?'Закончить смену':'Начать смену'}</button></div></div><div class="card"><h3>${esc(t('tipQrT'))}</h3>
+ el.innerHTML=`<div class="card"><div class="row"><h2>${esc(me.name)}</h2><button type="button" id="staff-shift">${options.lang==='vi'?(me.on_shift?'Kết thúc ca':'Mở ca'):(me.on_shift?'Закончить смену':'Начать смену')}</button></div></div><div class="card"><h3>${esc(t('tipQrT'))}</h3>
 '''+tipmarkup+'''
 </div>${data.role==='owner'?`'''+settings_markup+'''`:''}`;
  el.querySelector('#staff-shift').onclick=()=>options.onAction('shift',{on_shift:!me.on_shift});

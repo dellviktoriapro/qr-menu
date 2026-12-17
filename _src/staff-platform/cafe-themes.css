@@ -1,10 +1,10 @@
 /* Shared depth, theme-specific light and station colours. */
-#operations-root[data-palette="atelier"] {
+:is(#operations-root,#admin-root)[data-palette="atelier"] {
   --scene-overlay:linear-gradient(155deg,#eff7faaf,#e6eff4ba 58%,#ffe2ccbd);
   --card-light:#ffffffef; --card-shade:#f6f9fbdc;
   --ready-bg:#daebf6; --ready-text:#214b68;
 }
-#operations-root[data-palette="sage"] {
+:is(#operations-root,#admin-root)[data-palette="sage"] {
   --scene-ground:linear-gradient(135deg,#ecf3ee,#d8e8df);
   --scene-wallpaper:url("assets/orchard-mist.png");
   --scene-overlay:linear-gradient(155deg,#f7fcf5de,#e1efe7cb,#eef8f0df);
@@ -22,7 +22,7 @@
   --card-light:#ffffffef; --card-shade:#f4faf6dc;
   --ready-bg:#d9f0e4; --ready-text:#105640;
 }
-#operations-root[data-palette="pine"] {
+:is(#operations-root,#admin-root)[data-palette="pine"] {
   --scene-overlay:linear-gradient(160deg,#09231dbb,#17372d99,#091f19e0);
   --scene-panel:#143528ce; --scene-panel-solid:#17392f;
   --scene-button-gradient:linear-gradient(155deg,#ffe5a9,#e9aa56);
@@ -30,7 +30,7 @@
   --card-light:#254539ed; --card-shade:#0d291fe3;
   --ready-bg:#235747; --ready-text:#b9f6d5;
 }
-#operations-root[data-palette="wine"] {
+:is(#operations-root,#admin-root)[data-palette="wine"] {
   --scene-overlay:linear-gradient(160deg,#301523bf,#472233a8,#20121ee8);
   --scene-panel:#391c29d9; --scene-panel-solid:#341c26;
   --scene-side-gradient:linear-gradient(155deg,#20111b,#472032 72%,#522838);
@@ -106,7 +106,7 @@
 
 #operations-root .cafe-dock {display:none}
 @media(max-width:760px) {
-  #operations-root .app-content {padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}
+  #operations-root.staff-mode .app-content {padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}
   #operations-root .cafe-dock {
     display:flex; position:fixed; inset:auto 0 0; z-index:24;
     padding:6px 8px calc(6px + env(safe-area-inset-bottom));
@@ -222,3 +222,135 @@
 }
 @keyframes thumb-right {from{transform:translateX(0);background:var(--thumb-off)}}
 @keyframes thumb-left {from{transform:translateX(20px);background:var(--thumb-on)}}
+
+/* Role navigation. The sidebar remains the single navigation for management. */
+#operations-root.staff-mode.app-shell {display:block!important;max-width:1150px!important}
+#operations-root.staff-mode .app-sidebar {display:none!important}
+#operations-root.staff-mode .app-workspace {margin:0!important;min-height:100dvh}
+#operations-root.staff-mode #op-mobile-tools {
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-inline:16px
+}
+#operations-root.staff-mode #op-mobile-tools:not(:has(select,button:not([hidden]))) {display:none}
+#operations-root.staff-mode #op-mobile-tools select {min-width:0;max-width:100%;width:auto;min-height:44px}
+#operations-root.staff-mode #op-mobile-tools button[hidden]{display:none!important}
+#operations-root.staff-mode .op-header {flex-wrap:wrap;justify-content:center}
+#operations-root.staff-mode .op-actions {flex-wrap:wrap;max-width:100%;justify-content:center}
+#operations-root.staff-mode .op-personal {display:none!important}
+#operations-root.staff-mode .staff-back {margin:0 0 12px}
+#operations-root .staff-shortcuts {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+#operations-root .staff-exit {margin-top:18px}
+@media(min-width:761px) {
+  #operations-root.staff-mode .cafe-dock {display:flex;gap:8px;padding:14px 24px 0;justify-content:center}
+  #operations-root.staff-mode .cafe-dock button {display:flex;align-items:center;gap:8px;min-height:44px;color:var(--op-ink);background:var(--scene-panel)}
+  #operations-root.staff-mode .cafe-dock button[aria-current=page] {background:var(--scene-action-gradient);color:var(--scene-button-ink)}
+  #operations-root.staff-mode .cafe-dock svg {width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6}
+}
+:is(#admin-root,#operations-root) .personal-themes {margin:18px 0;min-width:0}
+:is(#admin-root,#operations-root) .personal-themes h2 {font:650 19px/1.4 Manrope,system-ui;margin:0 0 14px;color:var(--design-ink)}
+.theme-choices {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,198px),1fr));gap:10px}
+:is(#admin-root,#operations-root) .theme-choices button[type=button] {
+  display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:0;
+  min-width:0;min-height:53px;padding:11px 14px;white-space:normal;text-align:left;
+  font:600 14px/1.4 Manrope,system-ui;background:var(--scene-panel)!important;
+  color:var(--design-ink)!important;border:1px solid var(--scene-line)!important;
+  border-radius:10px;box-shadow:0 4px 12px var(--scene-shadow)!important
+}
+:is(#admin-root,#operations-root) .theme-choices button[type=button][aria-pressed=true] {border-color:var(--design-signalText)!important}
+.theme-choices button[aria-pressed=true]::after {content:'✓';margin-left:auto;color:var(--design-signalText)}
+.theme-choices i {width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 1px 3px #0003}
+
+/* Use the same four café palettes in the platform cabinet. */
+body.admin-mode {background:var(--design-ground)!important;color:var(--design-ink)}
+#admin-root[data-palette].app-shell {background:var(--design-ground)!important;color:var(--design-ink)!important}
+#admin-root[data-palette] .admin-shell.app-workspace {
+  background:var(--scene-overlay),var(--scene-wallpaper) center top/cover fixed!important;
+  margin:0!important;border-radius:0!important;color:var(--design-ink)!important;min-width:0
+}
+#admin-root[data-palette] .app-sidebar {background:var(--scene-side-gradient)!important;color:var(--design-frameInk)!important}
+#admin-root[data-palette] .app-sidebar :is(.app-sidebar-name,.app-brand,button,small,strong,span) {color:var(--design-frameInk)!important}
+#admin-root[data-palette] .app-sidebar button {background:transparent!important}
+#admin-root[data-palette] .app-sidebar button[aria-current=page] {background:var(--scene-nav-gradient)!important;box-shadow:inset 3px 0 var(--design-signal)!important}
+#admin-root[data-palette] :is(.admin-header,.cafe-card,.admin-inbox,.cafe-stat-card,.admin-summary article,#admin-totals article,#admin-stats-cafes .cafe-stat-card) {
+  background:linear-gradient(140deg,var(--card-light),var(--card-shade))!important;
+  color:var(--design-ink)!important;border-color:var(--scene-line)!important;box-shadow:0 6px 20px var(--scene-shadow)!important
+}
+#admin-root[data-palette] .app-workspace :is(h1,h2,h3,strong,.muted,label,.cafe-stat-card p,#admin-totals article span,.admin-header .muted) {color:var(--design-ink)!important;overflow-wrap:anywhere}
+#admin-root[data-palette] .app-workspace :is(button,.cafe-links a,#admin-stats-view .admin-periods button) {
+  background:var(--scene-soft-gradient)!important;color:var(--design-ink)!important;
+  border-color:var(--scene-line)!important;white-space:normal;overflow-wrap:anywhere;max-width:100%
+}
+#admin-root[data-palette] .app-workspace :is(.primary,button[data-detail],#admin-stats-view .admin-periods button[aria-pressed=true]) {
+  background:var(--scene-action-gradient)!important;color:var(--design-signalInk)!important
+}
+#admin-root[data-palette] :is(.admin-actions,.admin-header>div,.admin-form,.admin-shell,.cafe-card>*) {min-width:0;max-width:100%;box-sizing:border-box}
+#admin-root[data-palette] .admin-header {flex-wrap:wrap}
+#admin-root[data-palette] .app-workspace [hidden] {display:none!important}
+
+/* Controls outside the main shell inherit the same theme, including native dialogs. */
+body[data-cafe-theme] {--input-surface:color-mix(in srgb,var(--design-raised) 63%,transparent);--field-edge:color-mix(in srgb,var(--design-ink) 32%,transparent)}
+body[data-cafe-theme] :is(#admin-dialog,#operation-dialog,.flow-overlay .sheetin) {
+  background:color-mix(in srgb,var(--design-surface) 94%,transparent)!important;
+  color:var(--design-ink)!important;border-color:var(--field-edge)!important;
+  backdrop-filter:blur(18px);max-width:calc(100vw - 24px);box-sizing:border-box;overflow-wrap:anywhere
+}
+body[data-cafe-theme] :is(#admin-dialog,#operation-dialog,.flow-overlay .sheetin) :is(h2,h3,label,p,legend,.muted,.settings-owner,.settings-title) {
+  color:var(--design-ink)!important;line-height:1.45;min-width:0
+}
+body[data-cafe-theme] :is(#admin-dialog,#operation-dialog,.flow-overlay .sheetin) :is(button,a):not(.primary,.dismiss-x,[type=submit],.btn.green) {
+  background:var(--input-surface)!important;color:var(--design-ink)!important;border-color:var(--field-edge)!important
+}
+body[data-cafe-theme] #admin-dialog :is(button.primary,button[type=submit]) {background:linear-gradient(145deg,#ffde9d,#e4a44e)!important;color:#33210d!important}
+body[data-cafe-theme] :is(#admin-root,#operations-root,#admin-dialog,#operation-dialog,.flow-overlay) :is(input:not([type=radio],[type=checkbox],[type=range],[type=color]),select,textarea) {
+  box-sizing:border-box;min-width:0;max-width:100%;min-height:44px;
+  background-color:var(--input-surface)!important;color:var(--design-ink)!important;
+  border-color:var(--field-edge)!important;line-height:1.4
+}
+body[data-cafe-theme] :is(#admin-root,#operations-root,#admin-dialog,#operation-dialog,.flow-overlay) :is(input,textarea)::placeholder {color:var(--design-muted)!important;opacity:.9}
+body[data-cafe-theme] :is(#admin-dialog,#operation-dialog,.flow-overlay,#admin-root,#operations-root) select option {background:var(--design-surface)!important;color:var(--design-ink)!important}
+body[data-cafe-theme] :is(#operation-dialog,#admin-dialog,.flow-overlay) :is(form,fieldset,header,.row,button) {box-sizing:border-box;max-width:100%;min-width:0}
+body[data-cafe-theme] :is(#operation-dialog,#admin-dialog,.flow-overlay) label:not(:has(input[type=checkbox],input[type=radio])) {display:flex;flex-direction:column;gap:8px;white-space:normal;line-height:1.5}
+body[data-cafe-theme] :is(#operation-dialog,#admin-dialog,.flow-overlay) :is(input,textarea,select):focus-visible {outline:2px solid var(--design-signalText);outline-offset:2px}
+body[data-cafe-theme] :is(#admin-dialog,#operation-dialog,.flow-overlay) button.dismiss-x {
+  min-height:42px!important;min-width:42px!important;width:42px!important;padding:0!important;
+  background:var(--design-raised)!important;color:var(--design-ink)!important;line-height:1!important;
+  font-size:23px!important;border:1px solid var(--field-edge)!important;box-shadow:0 2px 6px #0002!important
+}
+@media(max-width:480px){
+ body[data-cafe-theme] :is(#operation-dialog,#admin-dialog,.flow-overlay) :is(input,textarea,select) {font-size:16px!important}
+ body[data-cafe-theme] :is(#operation-dialog,#admin-dialog) {padding:16px!important}
+}
+
+body:is([data-cafe-theme=sage],[data-cafe-theme=atelier]) :is(#admin-dialog,#operation-dialog,#admin-root,#operations-root,.flow-overlay) {
+  color-scheme:light
+}
+#admin-root[data-palette] .app-workspace :is(.cafe-card p,.tag,.admin-empty),
+body.admin-mode #admin-dialog :is(.settings-owner span,.settings-invite span,.tag) {
+  color:var(--design-muted)!important;border-color:var(--field-edge)!important
+}
+body.admin-mode #admin-dialog .settings-actions {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));align-items:stretch
+}
+body.admin-mode #admin-dialog .settings-actions:has(#settings-edit) {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px}
+body.admin-mode #admin-dialog .settings-actions :is(button,.cafe-links a) {
+  height:100%;min-height:44px;box-sizing:border-box;min-width:0;padding:8px;white-space:normal
+}
+body.admin-mode #admin-dialog #settings-edit {width:44px;font-size:20px}
+body.admin-mode #admin-dialog .settings-actions .cafe-links {margin:0;display:flex}
+#operations-root .original-staff .payqr label.upl {
+  border:1px solid var(--field-edge);border-radius:9px;padding:10px 12px;
+  background:var(--scene-soft-gradient)!important;color:var(--design-ink)!important;min-height:44px;box-sizing:border-box
+}
+#operations-root.staff-mode .original-staff .row:has(#staff-shift){display:flex;flex-wrap:wrap;gap:10px}
+#operations-root.staff-mode .original-staff .row:has(#staff-shift) h2 {overflow-wrap:anywhere;min-width:0}
+#operations-root.staff-mode .staff-shortcuts:empty {display:none}
+#operations-root.staff-mode .staff-shortcuts button,#operations-root.staff-mode button.staff-back,#operations-root.staff-mode button.staff-exit {
+  background:var(--scene-soft-gradient)!important;color:var(--op-ink)!important;
+  border:1px solid var(--scene-line);min-height:44px
+}
+@media(max-width:440px){
+ body.admin-mode #admin-dialog .settings-actions:has(#settings-edit) {grid-template-columns:minmax(0,1fr) 44px}
+ body.admin-mode #admin-dialog .settings-actions .cafe-links {grid-column:1/-1}
+}
+
+body:is([data-cafe-theme=sage],[data-cafe-theme=atelier]) #admin-dialog input[type=date] {color-scheme:light!important}
+body:is([data-cafe-theme=sage],[data-cafe-theme=atelier]) #admin-dialog input[type=date]::-webkit-calendar-picker-indicator {filter:none!important}

@@ -27,7 +27,14 @@
   box.addEventListener('touchcancel',()=>{start=null});
   if(box instanceof HTMLDialogElement||box.id==='flow-sheet'){
    const ensure=()=>{
-    if(box.querySelector('.dismiss-x,#edX,button.x,.range-close,[data-range-close]'))return;
+    const existing=box.querySelector('#edX,#bX,#tqX');
+    if(existing){
+     existing.textContent='×';
+     existing.classList.add('dismiss-x');
+     existing.setAttribute('aria-label','Закрыть');
+     return;
+    }
+    if(box.querySelector('.dismiss-x,button.x,.range-close,[data-range-close],[data-range-cancel]'))return;
     const x=document.createElement('button');
     x.className='dismiss-x';x.type='button';x.textContent='×';
     x.setAttribute('aria-label','Закрыть');
