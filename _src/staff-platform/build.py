@@ -96,13 +96,17 @@ html=re.sub(r'(?P<prefix>(?:src|href)=")(?P<name>[a-z0-9-]+\.(?:js|css))(?:\?[^\
 (out/'index.html').write_text(html,encoding='utf-8')
 
 # Standalone web order route; the public menu remains the catalog source.
-shutil.copyfile(here/'web-order.html',here.parents[1]/'sun-sea/order.html')
-shutil.copyfile(here/'web-order.js',here.parents[1]/'sun-sea/web-order.js')
+recovery=(here/'order-recovery.js').read_text(encoding='utf8')+'\n'
+order_file=out.parent/'sun-sea/web-order.js'
+order_file.write_text(recovery+(here/'web-order.js').read_text(encoding='utf8'),encoding='utf8')
+order_version=hashlib.sha256(order_file.read_bytes()).hexdigest()[:12]
+order_html=(here/'web-order.html').read_text(encoding='utf8')
+(out.parent/'sun-sea/order.html').write_text(order_html.replace('web-order.js','web-order.js?v='+order_version),encoding='utf8')
 
 categories={row['id']:row['n'] for row in runpy.run_path(str(here.parent/'sunsea/data.py'))['S']}
 (here.parents[1]/'sun-sea/order-categories.js').write_text('window.sunSeaOrderCategories='+json.dumps(categories,ensure_ascii=False)+';',encoding='utf-8')
 entry_file=here.parents[1]/'sun-sea/web-order-entry.js'
-entry_file.write_text((here/'web-order-entry.js').read_text(encoding='utf8')+'\n'+(here/'menu-access.js').read_text(encoding='utf8').replace('__CAFE_SLUG__','sun-sea'),encoding='utf8')
+entry_file.write_text(recovery+(here/'web-order-entry.js').read_text(encoding='utf8')+'\n'+(here/'menu-access.js').read_text(encoding='utf8').replace('__CAFE_SLUG__','sun-sea'),encoding='utf8')
 public_menu=here.parents[1]/'sun-sea/index.html'
 html=public_menu.read_text(encoding='utf-8')
 entry_hash=hashlib.sha256(entry_file.read_bytes()).hexdigest()[:12]
@@ -128,7 +132,8 @@ for venue,page in [('sun-sea','index.html'),('sun-sea','test-order.html'),('chez
 standard=out.parent/'menu'
 standard.mkdir(exist_ok=True)
 for asset in ['standard-menu.css','standard-menu.js']:
-    shutil.copyfile(here/asset,standard/asset)
+    prefix=recovery if asset.endswith('.js') else ''
+    (standard/asset).write_text(prefix+(here/asset).read_text(encoding='utf8'),encoding='utf8')
 template=(here/'standard-menu.html').read_text(encoding='utf8')
 for asset in ['standard-menu.css','standard-menu.js']:
     version=hashlib.sha256((standard/asset).read_bytes()).hexdigest()[:12]

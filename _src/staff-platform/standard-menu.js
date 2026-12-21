@@ -4,36 +4,10 @@
   const $ = (id) => document.getElementById(id);
   const storage = 'menu-order:' + slug;
   const photos = new Set(document.querySelector('main').dataset.photos?.split(' '));
-  // A lost response must retry with the same request ID, including after a reload.
-  // Keep contact details in this tab only. Storage can be unavailable in private mode.
-  function persist(order) {
-    try {
-      if (order)
-        sessionStorage.setItem(storage, JSON.stringify({ order, expires: Date.now() + 30 * 60 * 1000 }));
-      else sessionStorage.removeItem(storage);
-    } catch {
-      /* The current page still has the in-memory request. */
-    }
-  }
+  const { read, persist } = orderRecovery(storage, slug, 'online');
   function restore() {
-    let entry;
-    try {
-      entry = JSON.parse(sessionStorage.getItem(storage));
-    } catch {
-      return persist(null);
-    }
-    if (!entry) return;
-    const order = entry.order;
-    if (
-      !(entry.expires > Date.now()) ||
-      order?.slug !== slug ||
-      order.channel !== 'online' ||
-      !order.r ||
-      !Array.isArray(order.items) ||
-      !order.items.length ||
-      !order.items.every((i) => i?.id && Number.isInteger(i.quantity) && Number.isSafeInteger(i.price))
-    )
-      return persist(null);
+    const order = read();
+    if (!order) return;
     pending = order;
     for (const i of order.items) cart.set(i.id, i);
     $('cart').elements.phone.value = order.phone;

@@ -1,39 +1,53 @@
+// Bundled before each checkout. Keep one request ID across retries in this tab.
+function orderRecovery(key, slug, channel, migrateLegacy = false) {
+  const ttl = 30 * 60 * 1000;
+  function persist(order) {
+    try {
+      if (!order) sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, JSON.stringify({ order, expires: Date.now() + ttl }));
+    } catch {
+      // Private browsing may disable storage. The open page still holds the request.
+    }
+  }
+  function read() {
+    let entry;
+    if (migrateLegacy) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          localStorage.removeItem(key);
+          entry = { order: JSON.parse(raw), expires: Date.now() + ttl };
+        }
+      } catch { /* Ignore malformed legacy data. */ }
+    }
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (raw) entry = JSON.parse(raw);
+      else if (entry) persist(entry.order);
+    } catch { /* Storage unavailable. */ }
+    const order = entry?.order;
+    if (entry?.expires > Date.now() && order?.slug === slug && order.channel === channel &&
+        typeof order.phone === 'string' && typeof order.r === 'string' && order.r &&
+        Array.isArray(order.items) && order.items.length && order.items.length <= 100 &&
+        order.items.every(i => i?.id && Number.isInteger(i.quantity) && Number.isSafeInteger(i.price))) {
+      return order;
+    }
+    persist(null);
+    return null;
+  }
+  return { read, persist };
+}
+
 // The standard menu uses the same authoritative price checks as custom menus.
 (() => {
   const slug = new URLSearchParams(location.search).get('cafe');
   const $ = (id) => document.getElementById(id);
   const storage = 'menu-order:' + slug;
   const photos = new Set(document.querySelector('main').dataset.photos?.split(' '));
-  // A lost response must retry with the same request ID, including after a reload.
-  // Keep contact details in this tab only. Storage can be unavailable in private mode.
-  function persist(order) {
-    try {
-      if (order)
-        sessionStorage.setItem(storage, JSON.stringify({ order, expires: Date.now() + 30 * 60 * 1000 }));
-      else sessionStorage.removeItem(storage);
-    } catch {
-      /* The current page still has the in-memory request. */
-    }
-  }
+  const { read, persist } = orderRecovery(storage, slug, 'online');
   function restore() {
-    let entry;
-    try {
-      entry = JSON.parse(sessionStorage.getItem(storage));
-    } catch {
-      return persist(null);
-    }
-    if (!entry) return;
-    const order = entry.order;
-    if (
-      !(entry.expires > Date.now()) ||
-      order?.slug !== slug ||
-      order.channel !== 'online' ||
-      !order.r ||
-      !Array.isArray(order.items) ||
-      !order.items.length ||
-      !order.items.every((i) => i?.id && Number.isInteger(i.quantity) && Number.isSafeInteger(i.price))
-    )
-      return persist(null);
+    const order = read();
+    if (!order) return;
     pending = order;
     for (const i of order.items) cart.set(i.id, i);
     $('cart').elements.phone.value = order.phone;

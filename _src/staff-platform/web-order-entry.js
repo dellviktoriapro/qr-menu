@@ -7,7 +7,8 @@ function start(){
  }
  const host=document.getElementById('publicLeads');if(!host||document.getElementById('sunsea-online-order'))return;
  const selected=new Map(),catalog=new Map(),store='sunsea_web_order_online';let active=false,busy=false,pending=null;
- try{pending=JSON.parse(localStorage.getItem(store)||'null')}catch{}
+ const recovery=orderRecovery(store,'sun-sea','online',true);
+ pending=recovery.read();
  const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const language=()=>typeof lang==='string'?lang:'ru';
  const name=i=>i.names[language()]||i.names.ru||i.names.vi;
@@ -52,10 +53,10 @@ function start(){
    }
   });
   dialog.querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy||!selected.size)return;const status=dialog.querySelector('#online-status');const phone=dialog.querySelector('#online-phone').value.replace(/[ ()-]/g,'');if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){status.textContent='Введите номер с кодом страны, например +84901234567.';return}busy=true;dialog.setAttribute('aria-busy','true');const submit=e.target.querySelector('[type=submit]');submit.disabled=true;
-   try{if(!pending){pending={slug:'sun-sea',r:crypto.randomUUID(),channel:'online',phone,items:[...selected.values()].map(i=>({id:i.id,price:i.price,quantity:i.quantity,note:i.note}))};localStorage.setItem(store,JSON.stringify(pending))}status.textContent='Отправляем заказ…';const result=await rpc('rp_web_submit',pending);if(!result?.ok)throw Error('NO_CONFIRMATION');localStorage.removeItem(store);pending=null;selected.clear();refresh();contact='';show('<h2>Спасибо за ваш заказ!</h2><p>Официант свяжется с вами по указанному телефону.</p><button type="button" data-close>Вернуться к меню</button>')}
+   try{if(!pending){pending={slug:'sun-sea',r:crypto.randomUUID(),channel:'online',phone,items:[...selected.values()].map(i=>({id:i.id,price:i.price,quantity:i.quantity,note:i.note}))};recovery.persist(pending)}status.textContent='Отправляем заказ…';const result=await rpc('rp_web_submit',pending);if(!result?.ok)throw Error('NO_CONFIRMATION');recovery.persist(null);pending=null;selected.clear();refresh();contact='';show('<h2>Спасибо за ваш заказ!</h2><p>Официант свяжется с вами по указанному телефону.</p><button type="button" data-close>Вернуться к меню</button>')}
    catch(error){
     if(/ITEM_OR_PRICE_CHANGED|SUBSCRIPTION_INACTIVE|ONLINE_DISABLED|INVALID_|RATE_LIMIT/.test(error.message)){
-     pending=null;localStorage.removeItem(store);
+     pending=null;recovery.persist(null);
      status.textContent=/ITEM_OR_PRICE_CHANGED/.test(error.message)?'Изменилась цена или доступность. Обновите меню.':'Приём заказов сейчас недоступен. Свяжитесь с кафе.';
      return;
     }

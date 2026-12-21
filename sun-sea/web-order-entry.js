@@ -1,3 +1,43 @@
+// Bundled before each checkout. Keep one request ID across retries in this tab.
+function orderRecovery(key, slug, channel, migrateLegacy = false) {
+  const ttl = 30 * 60 * 1000;
+  function persist(order) {
+    try {
+      if (!order) sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, JSON.stringify({ order, expires: Date.now() + ttl }));
+    } catch {
+      // Private browsing may disable storage. The open page still holds the request.
+    }
+  }
+  function read() {
+    let entry;
+    if (migrateLegacy) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          localStorage.removeItem(key);
+          entry = { order: JSON.parse(raw), expires: Date.now() + ttl };
+        }
+      } catch { /* Ignore malformed legacy data. */ }
+    }
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (raw) entry = JSON.parse(raw);
+      else if (entry) persist(entry.order);
+    } catch { /* Storage unavailable. */ }
+    const order = entry?.order;
+    if (entry?.expires > Date.now() && order?.slug === slug && order.channel === channel &&
+        typeof order.phone === 'string' && typeof order.r === 'string' && order.r &&
+        Array.isArray(order.items) && order.items.length && order.items.length <= 100 &&
+        order.items.every(i => i?.id && Number.isInteger(i.quantity) && Number.isSafeInteger(i.price))) {
+      return order;
+    }
+    persist(null);
+    return null;
+  }
+  return { read, persist };
+}
+
 (()=>{'use strict';
 function start(){
  const qr=new URLSearchParams(location.hash.slice(1));
@@ -7,7 +47,8 @@ function start(){
  }
  const host=document.getElementById('publicLeads');if(!host||document.getElementById('sunsea-online-order'))return;
  const selected=new Map(),catalog=new Map(),store='sunsea_web_order_online';let active=false,busy=false,pending=null;
- try{pending=JSON.parse(localStorage.getItem(store)||'null')}catch{}
+ const recovery=orderRecovery(store,'sun-sea','online',true);
+ pending=recovery.read();
  const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const language=()=>typeof lang==='string'?lang:'ru';
  const name=i=>i.names[language()]||i.names.ru||i.names.vi;
@@ -52,10 +93,10 @@ function start(){
    }
   });
   dialog.querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy||!selected.size)return;const status=dialog.querySelector('#online-status');const phone=dialog.querySelector('#online-phone').value.replace(/[ ()-]/g,'');if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){status.textContent='Введите номер с кодом страны, например +84901234567.';return}busy=true;dialog.setAttribute('aria-busy','true');const submit=e.target.querySelector('[type=submit]');submit.disabled=true;
-   try{if(!pending){pending={slug:'sun-sea',r:crypto.randomUUID(),channel:'online',phone,items:[...selected.values()].map(i=>({id:i.id,price:i.price,quantity:i.quantity,note:i.note}))};localStorage.setItem(store,JSON.stringify(pending))}status.textContent='Отправляем заказ…';const result=await rpc('rp_web_submit',pending);if(!result?.ok)throw Error('NO_CONFIRMATION');localStorage.removeItem(store);pending=null;selected.clear();refresh();contact='';show('<h2>Спасибо за ваш заказ!</h2><p>Официант свяжется с вами по указанному телефону.</p><button type="button" data-close>Вернуться к меню</button>')}
+   try{if(!pending){pending={slug:'sun-sea',r:crypto.randomUUID(),channel:'online',phone,items:[...selected.values()].map(i=>({id:i.id,price:i.price,quantity:i.quantity,note:i.note}))};recovery.persist(pending)}status.textContent='Отправляем заказ…';const result=await rpc('rp_web_submit',pending);if(!result?.ok)throw Error('NO_CONFIRMATION');recovery.persist(null);pending=null;selected.clear();refresh();contact='';show('<h2>Спасибо за ваш заказ!</h2><p>Официант свяжется с вами по указанному телефону.</p><button type="button" data-close>Вернуться к меню</button>')}
    catch(error){
     if(/ITEM_OR_PRICE_CHANGED|SUBSCRIPTION_INACTIVE|ONLINE_DISABLED|INVALID_|RATE_LIMIT/.test(error.message)){
-     pending=null;localStorage.removeItem(store);
+     pending=null;recovery.persist(null);
      status.textContent=/ITEM_OR_PRICE_CHANGED/.test(error.message)?'Изменилась цена или доступность. Обновите меню.':'Приём заказов сейчас недоступен. Свяжитесь с кафе.';
      return;
     }
