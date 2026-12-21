@@ -1,0 +1,18 @@
+name: Public availability
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: _src/staff-platform/availability.cjs
+          sparse-checkout-cone-mode: false
+      - run: node _src/staff-platform/availability.cjs

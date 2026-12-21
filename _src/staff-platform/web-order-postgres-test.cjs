@@ -33,18 +33,45 @@ const leg=await db.query('select public.rp_prepare_incoming($1,$2,$3) result',[c
 
 await db.exec(fs.readFileSync('supabase/migrations/20261124093649_issue_and_close_bill.sql','utf8'));const toClose=(await db.query('select id,version from public.rp_bills where status=$1 limit 1',['open'])).rows[0];const payBefore=(await db.query('select count(*)::int n from public.rp_payments')).rows[0].n;const closeR='00000000-0000-4000-8000-000000000099',closeBody=JSON.stringify({bill_id:toClose.id,version:toClose.version});await db.query('select public.rp_bill_issue($1,$2,$3)',[c,closeR,closeBody]);await db.query('select public.rp_bill_issue($1,$2,$3)',[c,closeR,closeBody]);if((await db.query('select status from public.rp_bills where id=$1',[toClose.id])).rows[0].status!=='closed')throw Error('Issue did not close bill');if((await db.query('select count(*)::int n from public.rp_payments')).rows[0].n!==payBefore)throw Error('Issue fabricated a payment');console.log('PASS issue closes cooking bill, retry is idempotent, no fabricated payment');
 await db.exec(fs.readFileSync('supabase/migrations/20261216000200_online_without_table.sql','utf8'));
+await db.exec('create or replace function rp_private.require_admin() returns void language plpgsql as $$begin return; end$$;');
+await db.exec(fs.readFileSync('supabase/migrations/20261216000300_cafe_features.sql','utf8'));
+await db.exec(fs.readFileSync('supabase/migrations/20261221000100_contact_privacy.sql','utf8'));
+const verify = require('node:assert/strict');
+const paymentAction=(op,extra={})=>db.query('select rp_private.staff_gateway($1,$2)',[op,{
+ cafe_id:c,actor_id:body.actor_id,request_id:crypto.randomUUID(),kind:'payment',content_hash:'a'.repeat(64),...extra
+}]);
+await db.exec('begin');
+const uploadId=crypto.randomUUID();
+await paymentAction('asset_prepare',{request_id:uploadId});
+await db.query("update rp_memberships set role='manager',roles=array['manager'] where user_id=$1",[body.actor_id]);
+for(const op of ['asset_prepare','asset_commit','asset_remove']){
+ await db.exec('savepoint denied');
+ await verify.rejects(paymentAction(op,{upload_id:uploadId}),/ROLE_DENIED/);
+ await db.exec('rollback to savepoint denied');
+}
+await db.exec('rollback');
+console.log('PASS owner QR preparation, denied manager modification including after role change');
+verify.equal((await db.query("select has_function_privilege('anon','public.rp_open_contact(uuid,uuid)','execute') allowed")).rows[0].allowed,false);
 for(let n=0;n<2;n++){
  const submission_id=crypto.randomUUID();
  await db.query('select public.rp_web_submit($1,$2,$3,$4,$5)', ['sun-sea',submission_id,'online','+84901234567',items]);
+ const queue=(await db.query('select public.rp_web_pending($1) q',[c])).rows[0].q;
+ if(n===1) verify.equal(queue.find(x=>x.id===submission_id).repeat_contact,true);
  await db.query('select public.rp_prepare_incoming($1,$2,$3)',[c,crypto.randomUUID(),{submission_id,table:'',checks:[{items:[{note:''}]}]}]);
+ const row=(await db.query('select o.id,o.comment,o.bill_id from rp_orders o join rp_private.web_orders w on w.order_id=o.id where w.id=$1',[submission_id])).rows[0];
+ verify.equal(row.comment,'ОНЛАЙН ЗАКАЗ');
+ const contact=async()=> (await db.query('select rp_open_contact($1,$2) number',[c,row.id])).rows[0].number;
+ verify.equal(await contact(),'+84901234567');
+ await db.exec('begin');
+ await db.query("update rp_bills set status='closed',closed_at=now() where id=$1",[row.bill_id]);
+ verify.equal(await contact(),null);
+ await db.exec('rollback');
 }
 const remote=(await db.query('select id from public.rp_bills where table_id is null')).rows;
 if(remote.length!==2)throw Error('Online visits merged');
 await db.query("select rp_private.command($1,$2,'order_create',$3)",[c,crypto.randomUUID(),{online_bill:remote[0].id,items:JSON.parse(items),send:true}]);
 if((await db.query('select id from public.rp_orders where bill_id=$1',[remote[0].id])).rows.length!==2)throw Error('Reorder detached');
 console.log('PASS independent online bills and reorder without table');
-await db.exec('create or replace function rp_private.require_admin() returns void language plpgsql as $$begin return; end$$;');
-await db.exec(fs.readFileSync('supabase/migrations/20261216000300_cafe_features.sql','utf8'));
 const config=(await db.query('select public.rp_admin_features($1) f',[c])).rows[0].f;
 for(const patch of [{online:false},{until_day:'2020-01-01'},{enabled:false},{enabled:true}]){
  const saved=await db.query('select public.rp_admin_features($1,$2) f',[c,{...config,...patch}]);
@@ -80,4 +107,10 @@ await assert.rejects(db.query("select public.rp_web_submit('demo',$1,'online','+
 await send(items);
 console.log('PASS rate limit and idempotency at limit');
 console.log('PASS standard menu publication, price change and idempotency');
-console.log('PASS local PostgreSQL web order, same-request retry, assigned role switch');await db.close()})().catch(e=>{console.error(e.message);process.exitCode=1});
+const backup = await db.dumpDataDir();
+await db.close();
+const restored = new PGlite({loadDataDir:backup});
+verify.equal((await restored.query('select count(*)::int n from rp_private.web_orders where id=$1',[orderId])).rows[0].n,1);
+verify.equal((await restored.query("select has_function_privilege('anon','public.rp_open_contact(uuid,uuid)','execute') allowed")).rows[0].allowed,false);
+await restored.close();
+console.log('PASS isolated database restore with orders and privileges');})().catch(e=>{console.error(e.message);process.exitCode=1});
