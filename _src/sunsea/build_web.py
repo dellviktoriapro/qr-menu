@@ -201,7 +201,7 @@ inj = open('german.js', encoding='utf-8').read() + '\n' + ''.join(f'Object.assig
 rep('\nfunction pl(n,f){', '\n' + inj + 'function pl(n,f){')
 rep('$("foot").textContent=t.foot;', '$("foot").textContent=t.foot;if($("f2s"))$("f2s").textContent=t.f2s;$("fCur").textContent=t.cur;$("ftC").textContent=t.cur;')
 rep('$("gI1").src=AMB.interior;$("gI2").src=AMB.terrace;$("gI3").src=AMB.impala;$("gI4").src=AMB.zebras;', '')
-rep('function openState(){', 'function openState(){$("open").hidden=true;return;')
+rep('const serviceHours = [7, 22];', 'const serviceHours = [10, 22];')
 
 # ---- Sun&Sea-only visual layer: leave the shared Chez Oanh engine untouched.
 rep('  color-scheme:dark;', '  color-scheme:light;')

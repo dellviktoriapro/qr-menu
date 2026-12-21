@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(__dirname+'/flow-ui.js','utf8');
-const declaration=source.slice(source.indexOf('function receiptGroups('),source.indexOf('const showBillPreview=previewBill;'))+'const showBillPreview=previewBill;';
+const declaration=source.slice(source.indexOf('async function receiptCodes('),source.indexOf('const printReceipt=async'))+source.slice(source.indexOf('function receiptGroups('),source.indexOf('const showBillPreview=previewBill;'))+'const showBillPreview=previewBill;';
 const actions={};let printed=[],closed=0;
 const sheet={hidden:true},panel={classList:{remove(){}},innerHTML:'',querySelectorAll:()=>[],querySelector:s=>actions[s]??=({dataset:{}})};
 const ctx={features:{},ST:{lang:'ru',bills:{b:{id:'b',table:'23'}}},$:id=>id==='sheet'?sheet:panel,billOrders:()=>[{id:'round1'},{id:'round2'}],billChecks:os=>'<ul>'+os.map(o=>'<li>'+o.id+'</li>').join('')+'</ul>',billTotal:()=>245000,vnd:n=>String(n),esc:String,printReceipt:id=>printed.push(id),crypto:{randomUUID:()=> 'request'},options:{onIssueBill:async()=>{printed.push('closed');return true},onRender(){}},closeEditor:()=>{closed++;sheet.hidden=true}};

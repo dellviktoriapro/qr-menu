@@ -21,4 +21,6 @@ run('sunsea','build_connected_test.py')
 # 3) Lam Tong menu (single file)
 run('lam-tong','build.py')
 wrap(os.path.join(SRC,'lam-tong','lam-tong-menu.html'),os.path.join(ROOT,'lam-tong','index.html'))
+# Inject the shared profile, appearance and access modules after all menu builders.
+run('staff-platform','build.py')
 print('ok')

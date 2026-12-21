@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Меню</title><link rel="stylesheet" href="standard-menu.css"></head>
+<body>
+<header><h1>Меню</h1></header>
+<nav class="stick">
+ <div><a href="#about">Информация о ресторане</a><select id="lang" aria-label="Язык"><option value="ru">RU</option><option value="vi">VI</option><option value="en">EN</option></select></div>
+ <div><button data-group="kitchen" class="active">Еда</button><button data-group="bar">Напитки</button>
+ <button id="find" aria-label="Поиск"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg></button></div>
+ <input type="search" id="search" placeholder="Найти блюдо" hidden>
+ <div id="categories"></div>
+</nav>
+<main><p id="loading">Загружаем меню…</p><div id="catalog"></div>
+<section id="about"><h2 id="abH">О ресторане</h2></section></main>
+<footer hidden><a id="reserve" hidden>Бронь по телефону</a><button id="showCart"></button></footer>
+<dialog id="basket"><button class="close" aria-label="Закрыть">×</button><h2>Мой заказ</h2>
+<form id="cart"><div id="lines"></div><strong id="total"></strong>
+<label>Телефон для связи<input required name="phone" type="tel" placeholder="+84 90 123 45 67" autocomplete="tel"></label>
+<button id="send">Отправить заказ</button><p id="status" role="status"></p></form></dialog>
+<dialog id="success"><button class="close" aria-label="Закрыть">×</button><h2>Спасибо за ваш заказ!</h2></dialog>
+<script src="standard-menu.js"></script></body></html>

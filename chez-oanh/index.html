@@ -885,8 +885,19 @@ function render(){
   if(DISH&&!$("dish").hidden)drawDish();
   renderBar();spy();
 }
-function openState(){const now=new Date(),h=(now.getUTCHours()+7)%24;const o=h>=7&&h<22;
-  $("open").classList.toggle("closed",!o);$("openT").textContent=(o?T[lang].open:T[lang].closed)}
+// Both restaurants operate in Vietnam (UTC+7), independent of the guest's timezone.
+const serviceHours = [7, 22];
+function openState(){
+  const hour=(new Date().getUTCHours()+7)%24;
+  if(!lang||!T[lang])return;
+  const data=window.publicHours;
+  const open=data?window.menuBrand.isOpen(data.info,data.zone):hour>=serviceHours[0] && hour<serviceHours[1];
+  $("open").classList.toggle("closed",!open);
+  $("openT").textContent=open?T[lang].open:T[lang].closed;
+}
+document.addEventListener('menu-hours',openState);
+setInterval(openState,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)openState()});
 
 function lines(c=cart){return Object.entries(c).filter(([,q])=>q>0).map(([k,q])=>{const [sid,i,oi]=k.split("|");const s=SEC[sid];if(!s)return null;
   const it=s.items[+i];if(!it)return null;const o=opts(it)[+oi];if(!o)return null;return {k,q,it,o,p:o[1]}}).filter(Boolean)}
@@ -1123,4 +1134,4 @@ function spy(){if(io)io.disconnect();if(!("IntersectionObserver" in window))retu
   if(l&&T[l]){lang=l;cur=(c&&CUR[c])?c:LANGS.find(x=>x.k===l).c;$("cur").value=cur;render()}
   else{lang="ru";cur="RUB";$("cur").value=cur;render();lang=null;openGate();lang="ru"}})();
 </script>
-<script>(function n(i){if(i>5)return;var s=document.createElement("script");s.src="ph"+i+".js";s.onload=s.onerror=function(){n(i+1)};document.body.appendChild(s)})(1)</script><!-- connected-guest-start --><script src="guest-outbox.js?v=20261217-access"></script><script src="guest-api.js?v=20261217-access"></script><script src="guest-service-core.js?v=20261217-access"></script><script src="guest-line-options.js?v=20261217-access"></script><script src="guest-server.js?v=20261217-access"></script><!-- connected-guest-end --><script src="../app/dialog-controls.js?v=68badb3669bb"></script></body></html>
+<script>(function n(i){if(i>5)return;var s=document.createElement("script");s.src="ph"+i+".js";s.onload=s.onerror=function(){n(i+1)};document.body.appendChild(s)})(1)</script><!-- connected-guest-start --><script src="guest-outbox.js?v=20261217-access"></script><script src="guest-api.js?v=20261217-access"></script><script src="guest-service-core.js?v=20261217-access"></script><script src="guest-line-options.js?v=20261217-access"></script><script src="guest-server.js?v=20261217-access"></script><!-- connected-guest-end --><script src="../app/dialog-controls.js?v=68badb3669bb"></script><!--menu-brand--><link rel="stylesheet" href="../app/menu-public.css?v=9d9246a89680"><script src="../app/menu-brand.js?v=4485adcfaef4"></script><script data-venue="chez-oanh-test" src="../app/menu-public.js?v=634fe6efdb74"></script><!--/menu-brand--></body></html>

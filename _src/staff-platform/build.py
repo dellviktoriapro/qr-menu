@@ -1,4 +1,4 @@
-"""Build the dedicated server app entry. Does not modify restaurant menus/demo."""
+"""Build staff assets and connect published guest menus to the shared modules."""
 from pathlib import Path
 import shutil
 import hashlib
@@ -85,9 +85,13 @@ def versioned(match):
     digest=hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
     return f'{match.group("prefix")}{name}?v={digest}"'
 
+for part in ['menu-brand.js','menu-editor.js','menu-public.js','menu-public.css']:
+    shutil.copyfile(here/part,out/part)
+with (out/'design-finish.css').open('a',encoding='utf8') as css:
+    css.write((here/'menu-editor.css').read_text(encoding='utf8'))
 shutil.copyfile(here/'save-notice.js',out/'save-notice.js')
 shutil.copyfile(here/'dialog-controls.js',out/'dialog-controls.js')
-html=(out/'index.html').read_text(encoding='utf-8').replace('</body>','<script src="save-notice.js"></script><script src="dialog-controls.js"></script></body>')
+html=(out/'index.html').read_text(encoding='utf-8').replace('</body>','<script src="menu-brand.js"></script><script src="menu-editor.js"></script><script src="save-notice.js"></script><script src="dialog-controls.js"></script></body>')
 html=re.sub(r'(?P<prefix>(?:src|href)=")(?P<name>[a-z0-9-]+\.(?:js|css))(?:\?[^\"]*)?"',versioned,html)
 (out/'index.html').write_text(html,encoding='utf-8')
 
@@ -119,3 +123,29 @@ for venue,page in [('sun-sea','index.html'),('sun-sea','test-order.html'),('chez
     text=re.sub(r'<script src="../app/dialog-controls.js[^"]*"></script>','',text)
     version=hashlib.sha256((here/'dialog-controls.js').read_bytes()).hexdigest()[:12]
     dest.write_text(text.replace('</body>',f'<script src="../app/dialog-controls.js?v={version}"></script></body>'),encoding='utf8')
+
+# Shared public profile and paid menu appearance. Keep custom catalogs intact.
+standard=out.parent/'menu'
+standard.mkdir(exist_ok=True)
+for asset in ['standard-menu.css','standard-menu.js']:
+    shutil.copyfile(here/asset,standard/asset)
+template=(here/'standard-menu.html').read_text(encoding='utf8')
+for asset in ['standard-menu.css','standard-menu.js']:
+    version=hashlib.sha256((standard/asset).read_bytes()).hexdigest()[:12]
+    template=template.replace(asset,asset+'?v='+version)
+photos=[path.relative_to(standard).as_posix() for path in (standard/'photos').glob('*/*.webp')
+        if re.fullmatch(r'[a-z0-9-]+',path.parent.name) and re.fullmatch(r'[a-f0-9-]{36}',path.stem)]
+template=template.replace('<main>', '<main data-photos="'+' '.join(sorted(photos))+'">')
+(standard/'index.html').write_text(template,encoding='utf8')
+for folder,page,slug in [('sun-sea','index.html','sun-sea'),('sun-sea','test-order.html','sun-sea'),
+                         ('sun-sea','order.html','sun-sea'),('chez-oanh','index.html','chez-oanh-test'),('menu','index.html','')]:
+    dest=out.parent/folder/page
+    page_text=re.sub('<!--menu-brand-->.*?<!--/menu-brand-->','',dest.read_text(encoding='utf8'),flags=re.S)
+    def src(asset):
+        return '../app/'+asset+'?v='+hashlib.sha256((out/asset).read_bytes()).hexdigest()[:12]
+    tags=f'''<!--menu-brand--><link rel="stylesheet" href="{src('menu-public.css')}"><script src="{src('menu-brand.js')}"></script><script data-venue="{slug}" src="{src('menu-public.js')}"></script><!--/menu-brand-->'''
+    if '</body>' in page_text:
+        page_text=page_text.replace('</body>',tags+'</body>')
+    else:
+        page_text=page_text.replace('</html>',tags+'</html>')
+    dest.write_text(page_text,encoding='utf8')

@@ -1186,3 +1186,155 @@ body.admin-mode #admin-dialog .settings-actions .cafe-links {margin:0;display:fl
 
 body:is([data-cafe-theme=sage],[data-cafe-theme=atelier]) #admin-dialog input[type=date] {color-scheme:light!important}
 body:is([data-cafe-theme=sage],[data-cafe-theme=atelier]) #admin-dialog input[type=date]::-webkit-calendar-picker-indicator {filter:none!important}
+dialog .menu-editor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+  line-height: 1.45;
+}
+dialog .menu-editor [hidden] {
+  display: none !important;
+}
+dialog .menu-editor .wide {
+  grid-column: 1/-1;
+}
+dialog .menu-editor label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  align-content: start;
+  font-size: 14px;
+}
+dialog .menu-editor :is(input, textarea, select) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  width: 100%;
+  font: inherit;
+}
+dialog .menu-editor input[type='color'] {
+  height: 46px;
+  padding: 5px;
+  cursor: pointer;
+}
+dialog .menu-editor [hidden] {
+  display: none !important;
+}
+.menu-sample {
+  display: grid;
+  text-align: center;
+  gap: 12px;
+  background: var(--menu-paint);
+  color: var(--menu-copy);
+  border-radius: 14px;
+  overflow: hidden;
+  padding-bottom: 14px;
+}
+.menu-sample strong {
+  padding: 24px 12px;
+  font: 600 24px Georgia;
+  background-size: cover;
+  background-position: center;
+  overflow-wrap: anywhere;
+}
+.menu-sample span {
+  background: var(--menu-action);
+  color: var(--menu-contrast);
+  padding: 10px 24px;
+  justify-self: center;
+  border-radius: 10px;
+}
+.photo-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.photo-line img {
+  width: 64px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.photo-line label {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid currentColor;
+  padding: 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.photo-line label:focus-within {
+  outline: 2px solid currentColor;
+}
+.photo-line input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  height: 100%;
+}
+.menu-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.menu-icons span,
+.menu-editor .menu-icons label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.menu-editor .menu-icons label {
+  padding: 8px;
+  border-radius: 9px;
+  background: #8882;
+}
+.menu-editor .menu-icons input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+}
+.menu-details {
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+@media (max-width: 500px) {
+  dialog .menu-editor label:not(:has(input[type='time'], input[type='color'])) {
+    grid-column: 1/-1;
+  }
+}
+
+.menu-sample span {
+  position: relative;
+  z-index: 1;
+}
+.menu-sample::before {
+  content: '';
+  display: block;
+  background: var(--menu-band);
+  height: 48px;
+  grid-row: 2;
+}
+.menu-sample {
+  gap: 0;
+}
+.menu-sample span {
+  margin-top: 10px;
+}
+
+body :is(#admin-dialog, #operation-dialog) .menu-editor input[type='color'] {
+  background: transparent !important;
+  border: 1px solid var(--scene-line, #88998e88) !important;
+  padding: 3px !important;
+  box-shadow: none !important;
+}
+body :is(#admin-dialog, #operation-dialog) .menu-editor label {
+  margin: 0 !important;
+  line-height: 1.4;
+}

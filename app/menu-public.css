@@ -1,0 +1,218 @@
+.menu-details {
+  display: grid;
+  gap: 12px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  margin: 16px auto;
+  max-width: 680px;
+}
+.menu-details a {
+  color: inherit;
+  text-decoration: underline;
+}
+.menu-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+.menu-icons span {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 14px;
+  padding: 8px;
+}
+.about-photo {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin: 20px 0;
+}
+.shop-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 24px;
+  padding: 8px 12px;
+  font: 600 13px system-ui;
+  color: white;
+  background: #152d27df;
+}
+.shop-state:before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #65e4c5;
+}
+.shop-state.closed:before {
+  background: #f47761;
+}
+header h1,
+#abH {
+  overflow-wrap: anywhere;
+}
+html.branded,
+html.branded body {
+  --bg: var(--menu-paper);
+  --ink: var(--menu-copy);
+  --amber: var(--menu-action);
+  --text: var(--menu-copy);
+  --muted: color-mix(in srgb, var(--menu-copy) 78%, var(--menu-paper));
+  background: var(--menu-paint) !important;
+  color: var(--menu-copy) !important;
+}
+html.branded
+  body
+  :is(
+    dialog,
+    .toast,
+    .modal,
+    .cart,
+    .panel,
+    .bar,
+    .nav,
+    .topbar,
+    .card,
+    .menu-item,
+    .dish,
+    .gate,
+    .success,
+    #success,
+    footer,
+    .web-order-panel,
+    .web-order-actions,
+    .cartBar,
+    textarea,
+    input,
+    select
+  ) {
+  background: color-mix(in srgb, var(--menu-paper) 94%, var(--menu-copy) 6%) !important;
+  color: var(--menu-copy) !important;
+}
+html.branded
+  body
+  :is(.sheet, .toast, dialog, .card, .dish, footer)
+  :is(p, h2, h3, b, small, strong, label, summary) {
+  color: var(--menu-copy) !important;
+}
+html.branded
+  body
+  :is(
+    button:not(.ph, .cat, .groups button, [data-group], .x),
+    .btn,
+    .cta,
+    .primary,
+    .stepper,
+    .qty,
+    .add,
+    .tipb,
+    .active
+  ):not(.link):not(.cat:not(.active)) {
+  background: var(--menu-action) !important;
+  color: var(--menu-contrast) !important;
+  border-color: transparent !important;
+}
+html.branded body :is(button, .btn, .cta, .primary) :is(span, b, strong, small) {
+  color: inherit !important;
+}
+html.branded body :is(.hero .txt, .hero .txt h1) {
+  text-shadow: 0 1px 12px #0005;
+}
+
+html.branded body .stick {
+  background: var(--menu-paper) !important;
+  isolation: isolate;
+}
+html.branded body .stick::before,
+.menu-sample::before {
+  content: '';
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 84px;
+  pointer-events: none;
+  background: var(--menu-band) !important;
+  z-index: -1;
+}
+.menu-sample {
+  position: relative;
+  isolation: isolate;
+}
+html.branded body .stick :is(a, .restaurant-info, .cat:not(.active)) {
+  color: var(--menu-copy) !important;
+}
+
+html.branded body .stick :is(.groups button, [data-group]) {
+  background: transparent !important;
+  color: var(--menu-copy) !important;
+  border-radius: 0 !important;
+  border-bottom: 3px solid transparent !important;
+}
+html.branded body .stick :is(.groups button.on, [data-group].active) {
+  color: var(--menu-copy) !important;
+  border-bottom-color: var(--menu-action) !important;
+  font-weight: 750;
+}
+html.branded body .ph {
+  background: transparent !important;
+}
+html.branded
+  body
+  :is(
+    #online-order-dialog,
+    .public-actions,
+    .public-cta,
+    .sec-title,
+    .cat-title,
+    .catbar,
+    .section-head,
+    .cartbar
+  ) {
+  background: var(--menu-paper) !important;
+  color: var(--menu-copy) !important;
+}
+html.branded body #online-order-dialog button,
+html.branded body #sunsea-online-order {
+  background: var(--menu-action) !important;
+  color: var(--menu-contrast) !important;
+}
+html.branded body .hero.has-cover #heroBg {
+  background-image: var(--cover-image) !important;
+}
+html.branded body .stick .cat.on {
+  background: var(--menu-action) !important;
+  color: var(--menu-contrast) !important;
+}
+html.branded body .stick .cat.on span {
+  color: inherit !important;
+}
+
+html.branded
+  body
+  :is(
+    #menu .sh,
+    .section-heading-line,
+    .section-heading-line h2,
+    .section-heading,
+    .sec-head,
+    .section-shadow
+  ) {
+  background: transparent !important;
+  color: var(--menu-copy) !important;
+}
+html.branded body .hero.has-cover .txt h1,
+html.branded body .hero.has-cover .txt h1 em {
+  color: white !important;
+}
+html.branded body .stick .groups button:not(.on) {
+  opacity: 0.8;
+}
+html.branded body #online-order-dialog :is(input, textarea) {
+  background: var(--menu-paper) !important;
+  color: var(--menu-copy) !important;
+}

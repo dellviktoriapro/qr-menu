@@ -20,7 +20,10 @@ body::after{left:0;top:1700px;transform:scaleX(-1)}
 .hero .txt{position:relative;text-align:center;padding:82px 20px 0!important}
 .hero h1.logo{font-size:clamp(68px,7.6vw,108px)!important;line-height:.9;letter-spacing:-.055em;color:#213b21;text-shadow:0 1px 20px rgba(255,255,255,.75);margin:0;font-weight:600}
 .logo em{display:block;font-family:var(--f-body);font-size:12px!important;letter-spacing:.3em!important;font-weight:600!important;text-transform:uppercase;font-style:normal!important;margin-top:14px!important;color:var(--amber)!important}
-.hero .top{display:none}
+.hero .top{z-index:2;pointer-events:none}
+.hero .top .wrap{padding-inline:clamp(14px,4vw,32px)}
+.hero .open{background:rgba(20,38,28,.8);color:#fffef4;box-shadow:0 2px 8px #14261c26}
+.hero .open:not(.closed) i{background:#65e4c5}
 .hsub{position:absolute;top:19px;left:0;right:0;z-index:5;max-width:none;padding-inline:28px}
 .hmeta{margin:0;justify-content:flex-end;gap:14px}
 .tchip{background:rgba(255,254,250,.88);color:var(--amber);padding:9px 14px;font-size:12px;font-weight:700}

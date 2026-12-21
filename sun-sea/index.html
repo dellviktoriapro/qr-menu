@@ -749,7 +749,10 @@ body::after{left:0;top:1700px;transform:scaleX(-1)}
 .hero .txt{position:relative;text-align:center;padding:82px 20px 0!important}
 .hero h1.logo{font-size:clamp(68px,7.6vw,108px)!important;line-height:.9;letter-spacing:-.055em;color:#213b21;text-shadow:0 1px 20px rgba(255,255,255,.75);margin:0;font-weight:600}
 .logo em{display:block;font-family:var(--f-body);font-size:12px!important;letter-spacing:.3em!important;font-weight:600!important;text-transform:uppercase;font-style:normal!important;margin-top:14px!important;color:var(--amber)!important}
-.hero .top{display:none}
+.hero .top{z-index:2;pointer-events:none}
+.hero .top .wrap{padding-inline:clamp(14px,4vw,32px)}
+.hero .open{background:rgba(20,38,28,.8);color:#fffef4;box-shadow:0 2px 8px #14261c26}
+.hero .open:not(.closed) i{background:#65e4c5}
 .hsub{position:absolute;top:19px;left:0;right:0;z-index:5;max-width:none;padding-inline:28px}
 .hmeta{margin:0;justify-content:flex-end;gap:14px}
 .tchip{background:rgba(255,254,250,.88);color:var(--amber);padding:9px 14px;font-size:12px;font-weight:700}
@@ -1925,8 +1928,19 @@ function render(){
   if(DISH&&!$("dish").hidden)drawDish();
   renderBar();spy();
 }
-function openState(){$("open").hidden=true;return;const now=new Date(),h=(now.getUTCHours()+7)%24;const o=h>=7&&h<22;
-  $("open").classList.toggle("closed",!o);$("openT").textContent=(o?T[lang].open:T[lang].closed)}
+// Both restaurants operate in Vietnam (UTC+7), independent of the guest's timezone.
+const serviceHours = [10, 22];
+function openState(){
+  const hour=(new Date().getUTCHours()+7)%24;
+  if(!lang||!T[lang])return;
+  const data=window.publicHours;
+  const open=data?window.menuBrand.isOpen(data.info,data.zone):hour>=serviceHours[0] && hour<serviceHours[1];
+  $("open").classList.toggle("closed",!open);
+  $("openT").textContent=open?T[lang].open:T[lang].closed;
+}
+document.addEventListener('menu-hours',openState);
+setInterval(openState,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)openState()});
 
 function lines(c=cart){return Object.entries(c).filter(([,q])=>q>0).map(([k,q])=>{const [sid,i,oi]=k.split("|");const s=SEC[sid];if(!s)return null;
   const it=s.items[+i];if(!it)return null;const o=opts(it)[+oi];if(!o)return null;return {k,q,it,o,p:o[1]}}).filter(Boolean)}
@@ -2508,4 +2522,4 @@ if(!document.body.classList.contains('shared-cart')&&!document.body.classList.co
   if(l&&T[l]){lang=l;cur=LANGS.find(x=>x.k===l).c;$("cur").value=cur;render()}
   else{lang="ru";cur="RUB";$("cur").value=cur;render();lang=null;openGate();lang="ru"}})();
 </script>
-<script src="web-order-entry.js?v=350bcfde5c0b"></script><script src="../app/dialog-controls.js?v=68badb3669bb"></script></body></html>
+<script src="web-order-entry.js?v=350bcfde5c0b"></script><script src="../app/dialog-controls.js?v=68badb3669bb"></script><!--menu-brand--><link rel="stylesheet" href="../app/menu-public.css?v=9d9246a89680"><script src="../app/menu-brand.js?v=4485adcfaef4"></script><script data-venue="sun-sea" src="../app/menu-public.js?v=634fe6efdb74"></script><!--/menu-brand--></body></html>

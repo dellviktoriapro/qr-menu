@@ -878,8 +878,19 @@ function render(){
   if(DISH&&!$("dish").hidden)drawDish();
   renderBar();spy();
 }
-function openState(){const now=new Date(),h=(now.getUTCHours()+7)%24;const o=h>=7&&h<22;
-  $("open").classList.toggle("closed",!o);$("openT").textContent=(o?T[lang].open:T[lang].closed)}
+// Both restaurants operate in Vietnam (UTC+7), independent of the guest's timezone.
+const serviceHours = [7, 22];
+function openState(){
+  const hour=(new Date().getUTCHours()+7)%24;
+  if(!lang||!T[lang])return;
+  const data=window.publicHours;
+  const open=data?window.menuBrand.isOpen(data.info,data.zone):hour>=serviceHours[0] && hour<serviceHours[1];
+  $("open").classList.toggle("closed",!open);
+  $("openT").textContent=open?T[lang].open:T[lang].closed;
+}
+document.addEventListener('menu-hours',openState);
+setInterval(openState,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)openState()});
 
 function lines(c=cart){return Object.entries(c).filter(([,q])=>q>0).map(([k,q])=>{const [sid,i,oi]=k.split("|");const s=SEC[sid];if(!s)return null;
   const it=s.items[+i];if(!it)return null;const o=opts(it)[+oi];if(!o)return null;return {k,q,it,o,p:o[1]}}).filter(Boolean)}
