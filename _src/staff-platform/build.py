@@ -85,13 +85,13 @@ def versioned(match):
     digest=hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
     return f'{match.group("prefix")}{name}?v={digest}"'
 
-for part in ['menu-brand.js','menu-editor.js','menu-public.js','menu-public.css']:
+for part in ['menu-brand.js','menu-editor.js','menu-public.js','menu-public.css','session-controls.js']:
     shutil.copyfile(here/part,out/part)
 with (out/'design-finish.css').open('a',encoding='utf8') as css:
     css.write((here/'menu-editor.css').read_text(encoding='utf8'))
 shutil.copyfile(here/'save-notice.js',out/'save-notice.js')
 shutil.copyfile(here/'dialog-controls.js',out/'dialog-controls.js')
-html=(out/'index.html').read_text(encoding='utf-8').replace('</body>','<script src="menu-brand.js"></script><script src="menu-editor.js"></script><script src="save-notice.js"></script><script src="dialog-controls.js"></script></body>')
+html=(out/'index.html').read_text(encoding='utf-8').replace('</body>','<script src="session-controls.js"></script><script src="menu-brand.js"></script><script src="menu-editor.js"></script><script src="save-notice.js"></script><script src="dialog-controls.js"></script></body>')
 html=re.sub(r'(?P<prefix>(?:src|href)=")(?P<name>[a-z0-9-]+\.(?:js|css))(?:\?[^\"]*)?"',versioned,html)
 (out/'index.html').write_text(html,encoding='utf-8')
 

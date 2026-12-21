@@ -23,6 +23,7 @@ const adminUi=(()=>{
  }
  paintTheme(personalTheme(themeKey,'pine'));
  themePicker(appearance,themeKey,'pine',paintTheme);
+ window.sessionControls?.mount(document.getElementById('admin-sidebar-exit-slot'),client);
  platformChrome.wireSidebar(host);document.getElementById('admin-sidebar-exit-slot').append(document.getElementById('admin-exit'));
  const showView=view=>{adminView=view;appearance.hidden=view!=='appearance';cafesSection.hidden=view!=='cafes';statsSection.hidden=view!=='stats';inboxOpen=view==='inbox';renderInbox();for(const b of host.querySelectorAll('[id^=admin-nav-]'))b.setAttribute('aria-current',b.id==='admin-nav-'+view?'page':'false');host.querySelector('.admin-header h1').textContent=({cafes:'Мои заведения',stats:'Статистика',appearance:'Оформление',inbox:'Входящие'})[view];host.dispatchEvent(new Event('app:close-sidebar'))};
  document.getElementById('admin-nav-appearance').onclick=()=>showView('appearance');

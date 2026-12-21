@@ -1,0 +1,21 @@
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const notices = [], calls = [];
+const window = { confirm: () => false, saveNotice: { show: (...args) => notices.push(args) } };
+const document = { createElement: () => ({ dataset: {}, style: {}, isConnected: true }) };
+const host = { append(b) { this.button = b }, querySelector() { return this.button } };
+vm.runInNewContext(fs.readFileSync(__dirname + '/session-controls.js','utf8'), { window, document });
+(async () => {
+  const client = { auth: { signOut: async ({scope}) => { calls.push(scope); return { error: calls.length > 1 }; } } };
+  window.sessionControls.mount(host,client);
+  await host.button.onclick();
+  assert.equal(calls.length,0);
+  window.confirm = () => true;
+  await Promise.all([host.button.onclick(),host.button.onclick()]);
+  assert.deepEqual(calls,['others']);
+  await host.button.onclick();
+  assert.equal(notices[1][1],true);
+  assert.equal(host.button.disabled,false);
+  console.log('PASS other sessions only, confirmation, double-click and failed sign out');
+})().catch(e=>{ console.error(e); process.exitCode=1 });
