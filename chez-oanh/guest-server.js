@@ -39,6 +39,32 @@ setInterval(poll,5000);document.addEventListener('visibilitychange',()=>{if(!doc
 
 // Non-table visits share the web-order endpoint. A table QR stays on the signed guest flow.
 const remoteKey='chez_online_request';
+const remoteTTL=30*60*1000;
+let remotePending=null;
+function readRemoteRequest(){
+ if(remotePending && remotePending.expires>Date.now())return remotePending.request;
+ try{
+  const entry=JSON.parse(sessionStorage.getItem(remoteKey)||'null');
+  const request=entry?.request || (entry?.body ? entry : null);
+  if((entry?.expires>Date.now() || entry?.body) && request?.body?.slug==='chez-oanh-test' &&
+     request.body.channel==='online' && request.body.r &&
+     Array.isArray(request.body.items) && request.quantities){
+   if(entry.body)saveRemoteRequest(request);
+   else remotePending=entry;
+   return request;
+  }
+ }catch{/* Storage may be unavailable. */}
+ clearRemoteRequest();
+ return null;
+}
+function saveRemoteRequest(request){
+ remotePending={request,expires:Date.now()+remoteTTL};
+ try{sessionStorage.setItem(remoteKey,JSON.stringify(remotePending))}catch{/* In-memory retry remains available. */}
+}
+function clearRemoteRequest(){
+ remotePending=null;
+ try{sessionStorage.removeItem(remoteKey)}catch{/* Storage may be unavailable. */}
+}
 async function webRpc(method,body){
  const response=await fetch('https://vppgtrbewgqigfinknex.supabase.co/rest/v1/rpc/'+method,{
   method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_02aoSyGU3H5SXUbsqwzeow_TyaxYKtq'},body:JSON.stringify(body)
@@ -59,7 +85,7 @@ function openRemote(){
  document.body.append(dialog);
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  const input=dialog.querySelector('input'),msg=dialog.querySelector('p'),submit=dialog.querySelector('[type=submit]');
- const previous=JSON.parse(sessionStorage.getItem(remoteKey)||'null');
+ const previous=readRemoteRequest();
  if(previous){
   input.value=previous.body.phone;input.readOnly=true;
   submit.textContent=ru?'Повторить отправку предыдущего заказа':'Retry previous order';
@@ -71,7 +97,13 @@ function openRemote(){
   submit.disabled=true;
   dialog.setAttribute('aria-busy','true');
   try{
-   let request=JSON.parse(sessionStorage.getItem(remoteKey)||'null');
+   let request=readRemoteRequest();
+   if(!request && input.readOnly){
+    input.readOnly=false;
+    msg.textContent=ru?'Срок восстановления истёк. Уточните статус у кафе перед новым заказом.':vi?'Vui lòng xác nhận với quán trước khi gửi đơn mới.':'Confirm the previous order with the cafe before submitting again.';
+    submit.disabled=false;
+    return;
+   }
    if(!request){
     const slug='chez-oanh-test',menu=await webRpc('rp_web_menu',{slug});
     const quantities={};
@@ -83,17 +115,17 @@ function openRemote(){
      return {id:item.id,price:l.p,quantity:l.q,note:guestLineOptions.note(lineNotes[notesId(group,l.k)])};
     }));
     request={body:{slug,r:crypto.randomUUID(),channel:'online',phone,items},quantities};
-    sessionStorage.setItem(remoteKey,JSON.stringify(request));
+    saveRemoteRequest(request);
    }
    if(!(await webRpc('rp_web_submit',request.body))?.ok)throw Error('NETWORK');
-   sessionStorage.removeItem(remoteKey);
+   clearRemoteRequest();
    for(const [k,n] of Object.entries(request.quantities)){
     if(cart[k]>n)cart[k]-=n;else {delete cart[k];delete lineNotes[notesId('',k)]}
    }
    saveNotes();save();$('sheet').hidden=true;render();dialog.close();show(ui().saved);
   }catch(err){
    const definitive=/ITEM_OR_PRICE_CHANGED|INVALID_|ONLINE_DISABLED|SUBSCRIPTION_INACTIVE|RATE_LIMIT/.test(err.message);
-   if(definitive){sessionStorage.removeItem(remoteKey);input.readOnly=false}
+   if(definitive){clearRemoteRequest();input.readOnly=false}
    msg.textContent=definitive?(ru?'Заказ не принят. Проверьте доступность блюд и обратитесь в кафе.':'Order unavailable. Contact the café.'):(ru?'Нет подтверждения. Повторите отправку.':'No confirmation. Please retry.');
   }finally{submit.disabled=false;dialog.removeAttribute('aria-busy')}
  };

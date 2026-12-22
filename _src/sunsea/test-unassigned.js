@@ -29,7 +29,7 @@ sendOrder=async()=>{if(busy)return;busy=true;let request;try{
  notice(lang==='vi'?'Đơn đã gửi. Nhân viên sẽ chọn số bàn.':lang==='en'?'Order sent. Your waiter will assign the table.':'Заказ отправлен. Номер стола укажет официант при принятии.');
  }catch(error){
  const definitive=error.status&&error.status<500&&error.status!==429;
- const text=/ITEM_UNAVAILABLE/.test(error.message)?'Блюдо недоступно. Проверьте заказ и повторите.':/TEST_ENTRY_DISABLED/.test(error.message)?'Тестовая ссылка недействительна. Обратитесь к официанту.':error.status===429?'Слишком много запросов. Подождите немного и повторите отправку.':definitive?'Сервер не принял заказ. Проверьте состав заказа или обратитесь к официанту.':!request?'Не удалось подготовить заказ. Обновите меню и попробуйте снова.':'Связь с сервером прервалась. Нажмите «Повторить отправку»: повторный заказ не создастся.';
+ const text=/ITEM_UNAVAILABLE/.test(error.message)?'Блюдо недоступно. Проверьте заказ и повторите.':/TEST_ENTRY_DISABLED/.test(error.message)?'Ссылка меню недействительна. Обратитесь к официанту.':error.status===429?'Слишком много запросов. Подождите немного и повторите отправку.':definitive?'Сервер не принял заказ. Проверьте состав заказа или обратитесь к официанту.':!request?'Не удалось подготовить заказ. Обновите меню и попробуйте снова.':'Связь с сервером прервалась. Нажмите «Повторить отправку»: повторный заказ не создастся.';
  notice(text,!!request&&!definitive);
  }finally{busy=false}};
 })();
