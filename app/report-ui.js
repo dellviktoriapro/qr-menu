@@ -105,6 +105,15 @@ function rOwner(el){const [f,to]=periodKeys();const days=keysIn(f,to);const len=
 }
 
 el.classList.add('original-report');rOwner(el);
+if(report){
+ const billMetric=el.querySelectorAll('.kpi')[1];
+ if(billMetric){
+  const note=document.createElement('span');
+  note.className='bill-no-print-label';
+  note.textContent=(ST.lang==='ru'?'Закрыто без печати: ':'Đóng không in: ')+Number(report.closed_without_print||0);
+  billMetric.append(note);
+ }
+}
 if(!report){el.querySelectorAll(':scope > :not(.pbar)').forEach(n=>n.remove());const loading=document.createElement('p');loading.setAttribute('role','status');loading.textContent='Загружаем отчёт с сервера…';el.append(loading)}
 }
 return {range,render:renderReport};})();

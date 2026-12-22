@@ -330,12 +330,14 @@ body.admin-mode #admin-dialog :is(.settings-owner span,.settings-invite span,.ta
 body.admin-mode #admin-dialog .settings-actions {
   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));align-items:stretch
 }
-body.admin-mode #admin-dialog .settings-actions:has(#settings-edit) {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px}
+body.admin-mode #admin-dialog .settings-cafe-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
 body.admin-mode #admin-dialog .settings-actions :is(button,.cafe-links a) {
   height:100%;min-height:44px;box-sizing:border-box;min-width:0;padding:8px;white-space:normal
 }
-body.admin-mode #admin-dialog #settings-edit {width:44px;font-size:20px}
-body.admin-mode #admin-dialog .settings-actions .cafe-links {margin:0;display:flex}
+body.admin-mode #admin-dialog #settings-edit {width:44px;min-width:44px;height:44px;padding:6px;font-size:20px;margin:0}
+body.admin-mode #admin-dialog .settings-actions .cafe-links {margin:0;display:flex;grid-column:1/-1;min-width:0}
+body.admin-mode #admin-dialog .settings-cafe-actions > button {width:100%;overflow-wrap:normal;word-break:normal}
+
 #operations-root .original-staff .payqr label.upl {
   border:1px solid var(--field-edge);border-radius:9px;padding:10px 12px;
   background:var(--scene-soft-gradient)!important;color:var(--design-ink)!important;min-height:44px;box-sizing:border-box
@@ -348,8 +350,7 @@ body.admin-mode #admin-dialog .settings-actions .cafe-links {margin:0;display:fl
   border:1px solid var(--scene-line);min-height:44px
 }
 @media(max-width:440px){
- body.admin-mode #admin-dialog .settings-actions:has(#settings-edit) {grid-template-columns:minmax(0,1fr) 44px}
- body.admin-mode #admin-dialog .settings-actions .cafe-links {grid-column:1/-1}
+ body.admin-mode #admin-dialog .settings-cafe-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 body:is([data-cafe-theme=sage],[data-cafe-theme=atelier]) #admin-dialog input[type=date] {color-scheme:light!important}

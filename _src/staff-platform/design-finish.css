@@ -829,3 +829,45 @@ body #save-notice[data-state=error] {background:#642f39}
   body #save-notice {animation:save-appear .2s ease-out}
   @keyframes save-appear {from {transform:translateY(-12px);opacity:0}}
 }
+
+/* Two-step reorder: the dish catalog owns the available height. */
+.flow-overlay .sheetin.reorder-editor {
+ width:min(760px,100%);height:min(90dvh,880px);max-height:90dvh;
+ overflow:hidden;gap:12px;padding:16px 20px;
+}
+.flow-overlay .reorder-header {display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin:0}
+.flow-overlay .reorder-header h2 {font:650 clamp(19px,5vw,24px)/1.25 Manrope,system-ui;margin:0!important;padding:0!important;min-width:0;overflow-wrap:anywhere}
+.flow-overlay #flow-sheet .reorder-header .dismiss-x {position:static!important;flex:none;min-width:44px;width:44px;height:44px;margin:0!important;padding:6px!important}
+.flow-overlay .reorder-toolbar {display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex:none;color:var(--design-muted)}
+.flow-overlay .reorder-toolbar input {flex:1 1 180px;width:100%;min-width:0;border:1px solid var(--scene-line);border-radius:8px;padding:10px 12px;font:inherit}
+.flow-overlay .reorder-scroll {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px}
+.flow-overlay .reorder-category {border:1px solid var(--scene-line);border-radius:10px;background:var(--glass-soft,var(--scene-quiet))}
+.flow-overlay .reorder-category summary {display:flex;justify-content:space-between;align-items:center;padding:12px;min-height:44px;cursor:pointer;font-weight:700}
+.flow-overlay .reorder-category summary::after {content:"⌄";margin-left:6px}
+.flow-overlay .reorder-category[open] summary::after {transform:rotate(180deg)}
+.flow-overlay .reorder-category summary small {margin-left:auto;color:var(--design-muted)}
+.flow-overlay .reorder-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;border-top:1px solid var(--scene-line);min-width:0}
+.flow-overlay .reorder-line strong {display:block;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.flow-overlay .reorder-line small {display:block;color:var(--design-muted);margin-top:4px}
+.flow-overlay .reorder-quantity {display:flex;align-items:center;gap:5px;flex:none}
+.flow-overlay #flow-sheet .reorder-quantity button {min-width:44px;width:44px;min-height:44px;padding:0;font-size:18px;background:var(--scene-soft-gradient);color:var(--design-ink)}
+.flow-overlay .reorder-quantity b {min-width:16px;text-align:center;font-size:13px}
+.flow-overlay .reorder-footer {flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--scene-line);padding-top:12px}
+.flow-overlay .reorder-footer strong {font-size:18px}
+.flow-overlay #flow-sheet :is(#reorder-ok,#reorder-send) {background:var(--scene-button-gradient)!important;color:var(--scene-button-ink)!important;font-weight:700;min-width:96px}
+.flow-overlay .reorder-review {flex-wrap:wrap}
+.flow-overlay .reorder-review>span {display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;width:100%}
+.flow-overlay .reorder-review>div {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);width:100%;gap:8px}
+.flow-overlay .reorder-preview h3 {font-size:16px;margin:6px 0;color:var(--design-ink)}
+.flow-overlay .reorder-preview label {display:grid;gap:6px}
+.flow-overlay .reorder-review-line {border:1px solid var(--scene-line);border-radius:8px;padding:8px}
+.flow-overlay .reorder-review-line .reorder-line {border:0;padding:0 0 8px}
+.flow-overlay .reorder-review-line input {width:100%;min-height:40px;margin-top:6px}
+:is(.flow-overlay,.original-flow) .bill-close-without-print {display:block;margin:8px 0 0 auto!important;min-height:38px!important;padding:5px 0!important;background:transparent!important;color:var(--design-muted)!important;border:0!important;box-shadow:none!important;font:500 12px/1.4 Manrope,system-ui;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.bill-no-print-label {display:inline-block;padding:4px 8px;max-width:100%;border:1px solid var(--scene-line);border-radius:6px;background:var(--scene-quiet);color:var(--design-ink)!important;font:600 12px/1.4 Manrope,system-ui;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .flow-overlay .sheetin.reorder-editor {height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);padding:12px;gap:9px}
+ .flow-overlay .reorder-toolbar {gap:4px}
+ .flow-overlay .reorder-toolbar small {width:100%}
+ .flow-overlay .reorder-scroll {gap:8px}
+}

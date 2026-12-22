@@ -24,8 +24,6 @@ const THEMES=[
   ground:'#55555d',surface:'#55505e',raised:'#686573',ink:'#fff7fa',muted:'#eee2e6',line:'#ac9fab',accent:'#e4bdc8',accentInk:'#463c48',ready:'#cbdce8',frame:'#454450'}),
  glassTheme('glass-sea-light','Лазурный берег','Bờ biển xanh','Море, горы и светлый песок',['#254c50','#94bfbb','#e8efeb','#e5d5b9'],{
   ground:'#d4e6e3',surface:'#e8f1ed',raised:'#f8fbf7',ink:'#25484b',muted:'#32585c',line:'#acc7c1',accent:'#326862',accentInk:'#fffdf4',ready:'#205a56',frame:'#eaf2ed'}),
- glassTheme('glass-sea-dark','Изумрудный прибой','Sóng biển ngọc lục bảo','Море и горы в бирюзовых тонах',['#153e43','#679b96','#e4d0ae','#c4e0dc'],{
-  ground:'#153e43',surface:'#234b50',raised:'#365a5c',ink:'#fafcf6',muted:'#d6e7e2',line:'#87b3ac',accent:'#e4d0ae',accentInk:'#293b39',ready:'#bce5dc',frame:'#163b42'}),
  glassTheme('glass-coast-light','Солнечный берег','Bờ biển nắng','Голубое небо, жемчуг и песок',['#2c4f66','#8cb3d6','#dae8ee','#e5cfac'],{
   ground:'#dce8ec',surface:'#edf4f5',raised:'#f9fbfa',ink:'#26475d',muted:'#30536a',line:'#a2bbc9',accent:'#376b86',accentInk:'#fffdf6',ready:'#245a67',frame:'#e6f0f3'}),
  glassTheme('glass-coast-dark','Морской вечер','Chiều trên biển','Дымчато-синий и тёплый песочный',['#1b3d52','#678dac','#d9c5a8','#c6dde5'],{
@@ -34,7 +32,7 @@ const THEMES=[
 // Light palettes use white text on their dark readiness color.
 for (const theme of THEMES.filter(t=>['glass-aqua','glass-sea-light','glass-coast-light'].includes(t.id))) theme.vars.block4Ink='#fffdf3';
 // Former IDs are recognized so previously saved preferences keep working.
-const LEGACY_THEMES = {pine:'glass-pine',wine:'glass-wine',atelier:'glass-aqua',sage:'glass-aqua',coast:'glass-aqua'};
+const LEGACY_THEMES = {pine:'glass-pine',wine:'glass-wine',atelier:'glass-aqua',sage:'glass-aqua',coast:'glass-aqua','glass-sea-dark':'glass-coast-dark'};
 function themeId(id) {
  return Object.hasOwn(LEGACY_THEMES,id) ? LEGACY_THEMES[id] : id;
 }

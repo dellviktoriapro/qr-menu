@@ -23,7 +23,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   if(process.env.QA_SHOTS)await page.screenshot({path:path.join(process.env.QA_SHOTS,'glass-live-login-390.png')});
   for(const n of ['session-controls','menu-brand','menu-editor','save-notice','palettes','platform-chrome','admin-inbox','operations-core','staff-ui','full-state','flow-contract','flow-alerts','date-range','flow-ui','dialog-controls'])await page.addScriptTag({url:'https://fixture.invalid/app/'+n+'.js'});
   await inject("const staffAccess={pending:()=>false},client={rpc:()=>({data:null,abortSignal:()=>Promise.resolve({data:null})})};");
-  await inject(source('admin').split('client.auth.getSession().then')[0].replace('return {start,show};','return {start,show,shell};'));
+  await inject(source('admin').split('client.auth.getSession().then')[0].replace('return {start,show};','return {start,show,shell,detail};'));
   const replacement=`return {start,openAdmin,stop,example(role,design,screen){
    cafe={id:'c',name:'Sun&Sea',role,display_name:'Марина',design,currency:'VND'};
    cafes=[cafe];const now=new Date().toISOString(),me={id:'x',role,name:'Марина',active:true};
@@ -34,9 +34,10 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    staffData={me:'x',members:[me],role,settings:{},requests:[],audit:[],events:[],invites:[]};view=screen;shell();render();
   }};`;
   await inject(source('operations').replace('return {start,openAdmin,stop};',replacement));
-  const ids=['glass-pine','glass-olive','glass-aqua','glass-wine','glass-rose','glass-sea-light','glass-sea-dark','glass-coast-light','glass-coast-dark'];
+  const ids=['glass-pine','glass-olive','glass-aqua','glass-wine','glass-rose','glass-sea-light','glass-coast-light','glass-coast-dark'];
   assert.deepEqual(await page.evaluate(()=>THEMES.map(t=>t.id)),ids);
   assert.equal(await page.evaluate(()=>resolveTheme('wine').id),'glass-wine');
+  assert.equal(await page.evaluate(()=>resolveTheme('glass-sea-dark').id),'glass-coast-dark');
   for(const width of [320,390,1280]){
    await page.setViewportSize({width,height:844});
    for(const id of ids){
@@ -47,9 +48,34 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
     const size=await page.evaluate(()=>({screen:innerWidth,doc:document.documentElement.scrollWidth,card:document.querySelector('.original-flow .oc.v2')?.scrollWidth,inner:document.querySelector('.original-flow .oc.v2')?.clientWidth}));
     assert(size.doc<=size.screen+1,JSON.stringify(size));if(size.card)assert(size.card<=size.inner+1,JSON.stringify(size));
     const bg=await page.locator('#operations-root .app-workspace').evaluate(node=>getComputedStyle(node).backgroundImage);
-    const artwork=id.startsWith('glass-sea-')?'glass-aqua':id.startsWith('glass-coast-')?'glass-coast':id;
-    assert(bg.includes(artwork+'-mist-'),bg.slice(0,150));
+    const artwork=id.startsWith('glass-sea-')?'glass-aqua':id.startsWith('glass-coast-')?'glass-coast':null;
+    assert(artwork?bg.includes(artwork+'-mist-'):!bg.includes('url('),bg.slice(0,150));
     if(process.env.QA_SHOTS&&width===390)await page.screenshot({path:path.join(process.env.QA_SHOTS,id+'-live-orders.png')});
+    await page.evaluate(id=>operationsUi.example('owner',id,'orders'),id);
+    if(width<761)await page.locator('#operations-root .app-menu-toggle').click();
+    const nav=await page.locator('#op-tabs button[aria-current=page]').evaluate(node=>{
+     const css=getComputedStyle(node),label=getComputedStyle(node.querySelector('span'));
+     const probe=document.createElement('span');node.append(probe);
+     probe.style.color=css.getPropertyValue('--scene-button-ink');const ink=getComputedStyle(probe).color;probe.remove();
+     return {image:css.backgroundImage,color:css.color,label:label.color,ink};
+    });
+    assert(nav.image.includes('linear-gradient')&&nav.color===nav.ink&&nav.label===nav.ink,JSON.stringify(nav));
+    if(width<761)await page.locator('#operations-root .app-sidebar-close').click();
+    await page.locator('[data-wt=closed]').click();
+    await page.locator('[data-range-open]').click();
+    await page.locator('[data-range-preset="7"]').click();
+    const calendar=await page.locator('.range-dialog').evaluate(dialog=>{
+     const color=value=>{const probe=document.createElement('span');dialog.append(probe);probe.style.color=value;const result=getComputedStyle(probe).color;probe.remove();return result};
+     const css=getComputedStyle(dialog),get=selector=>getComputedStyle(dialog.querySelector(selector)).color;
+     return {surface:css.backgroundColor,ink:color(css.getPropertyValue('--design-ink')),muted:color(css.getPropertyValue('--design-muted')),accentInk:color(css.getPropertyValue('--scene-button-ink')),
+      title:get('.range-title strong'),hint:get('.range-hint'),week:get('.range-week'),day:get('.range-grid button:not(.selected)'),selected:get('.range-grid button.selected'),apply:get('.range-apply'),preset:get('[data-range-preset]')};
+    });
+    for(const key of ['title','day','preset'])assert.equal(calendar[key],calendar.ink,JSON.stringify(calendar));
+    for(const key of ['hint','week'])assert.equal(calendar[key],calendar.muted,JSON.stringify(calendar));
+    for(const key of ['selected','apply'])assert.equal(calendar[key],calendar.accentInk,JSON.stringify(calendar));
+    if(process.env.QA_SHOTS&&width===390)await page.screenshot({path:path.join(process.env.QA_SHOTS,id+'-calendar.png')});
+    await page.locator('[data-range-cancel]').click();
+
    }
    await page.evaluate(()=>{operationsUi.stop();adminUi.shell();document.querySelector('#admin-nav-appearance').click()});
    // Simulate an installable browser without triggering installation.
@@ -79,7 +105,17 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
     if(process.env.QA_SHOTS&&width===390)await page.screenshot({path:path.join(process.env.QA_SHOTS,id+'-admin-sidebar.png')});
     if(width<761)await page.locator('#admin-root .app-sidebar-close').click();
    }
-   await page.evaluate(()=>saveNotice.clear());
+   await page.evaluate(()=>{
+    saveNotice.clear();
+    adminUi.detail({id:'test',name:'Sun&Sea',slug:'sun-sea',active:true,created_at:'2026-11-12',owners:[],invites:[],stats:{orders:0,order_amount:0,recorded_payments:0},currency:'VND'});
+   });
+   const layout=await page.evaluate(()=>{
+    const a=document.getElementById('settings-staff').getBoundingClientRect(),b=document.getElementById('settings-menu-design').getBoundingClientRect(),d=document.getElementById('admin-dialog');
+    return {a:a.width,b:b.width,ah:a.height,bh:b.height,top:a.top-b.top,scroll:d.scrollWidth-d.clientWidth};
+   });
+   assert(Math.abs(layout.a-layout.b)<=1&&Math.abs(layout.top)<=1&&layout.ah===layout.bh&&layout.scroll<=1,JSON.stringify(layout));
+   if(process.env.QA_SHOTS)await page.screenshot({path:path.join(process.env.QA_SHOTS,'admin-settings-'+width+'.png')});
+   await page.locator('#admin-dialog [data-close]').click();
    if(process.env.QA_SHOTS)await page.screenshot({path:path.join(process.env.QA_SHOTS,'glass-live-admin-'+width+'.png')});
    await page.evaluate(()=>{operationsUi.example('owner','glass-aqua','appearance')});
    assert.equal(await page.locator('.op-palettes button[data-palette]').count(),ids.length);

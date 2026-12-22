@@ -112,7 +112,7 @@ const command=async(a,b)=>options.onCommand(a,b);
   const deleted=owner?Object.values(ST.bills).filter(b=>b.closed&&b.deletedAt&&billOrders(b.id).length&&matchesDate(b)):[];
   return dateField+(deleted.length?`<details class="deleted-bills"><summary>${ST.lang==='ru'?'Удалённые счета':'Hóa đơn đã xóa'} (${deleted.length})</summary><div class="flow-grid">${deleted.map(b=>closedBillCard(b)).join('')}</div></details>`:'')+`<div class="flow-grid">${rows.length?rows.map(b=>closedBillCard(b)).join(''):'<p class="empty">Закрытых счетов нет</p>'}</div>`;
  };
- const closedBillCard=(b,archived=false)=>{const os=billOrders(b.id),sum=billTotal(b.id),ru=ST.lang==='ru';return `<article class="closed-bill"><div class="closed-bill-head"><span>${b.tableId===null?'Online':ru?'Стол':'Bàn'} ${esc(b.table)}</span>${b.deletedAt?`<span class="deleted-label">${ru?'Удалён':'Đã xóa'}</span>`:''}</div><h3>${ru?'Итоговый счёт':'Hóa đơn cuối cùng'}</h3><p>${os.length} ${ru?'заказ(а) в одном счёте':'lượt gọi món trong một hóa đơn'} · ${new Date(b.closedAt).toLocaleString(ru?'ru-RU':'vi-VN')}</p>${receiptSummary(os,b.splitChecks)}<div class="closed-bill-total"><span>${ru?'Итого по счёту':'Tổng hóa đơn'}</span><strong>${vnd(sum)}</strong></div>${snapshot.me.can_review_bills===true?`<button type="button" class="btn ghost sm" ${b.deletedAt?'data-restore-bill':'data-delete-bill'}="${b.id}">${b.deletedAt?(ru?'Восстановить':'Khôi phục'):(ru?'Удалить':'Xóa')}</button>`:''}</article>`};
+ const closedBillCard=(b,archived=false)=>{const os=billOrders(b.id),sum=billTotal(b.id),ru=ST.lang==='ru';return `<article class="closed-bill"><div class="closed-bill-head"><span>${b.tableId===null?'Online':ru?'Стол':'Bàn'} ${esc(b.table)}</span>${b.deletedAt?`<span class="deleted-label">${ru?'Удалён':'Đã xóa'}</span>`:''}</div><h3>${ru?'Итоговый счёт':'Hóa đơn cuối cùng'}</h3>${b.closedWithoutPrint?'<span class="bill-no-print-label">'+(ru?'Закрыт без печати':'Đóng không in')+'</span>':''}<p>${os.length} ${ru?'заказ(а) в одном счёте':'lượt gọi món trong một hóa đơn'} · ${new Date(b.closedAt).toLocaleString(ru?'ru-RU':'vi-VN')}</p>${receiptSummary(os,b.splitChecks)}<div class="closed-bill-total"><span>${ru?'Итого по счёту':'Tổng hóa đơn'}</span><strong>${vnd(sum)}</strong></div>${snapshot.me.can_review_bills===true?`<button type="button" class="btn ghost sm" ${b.deletedAt?'data-restore-bill':'data-delete-bill'}="${b.id}">${b.deletedAt?(ru?'Восстановить':'Khôi phục'):(ru?'Удалить':'Xóa')}</button>`:''}</article>`};
 
 accept=id=>(options.incoming||[]).find(g=>g.id===id)?.channel?options.onWebAccept?.(id):options.onGuestAccept?.(id);toKitchen=id=>command('send',staffServerState.orderCommand(ST,'send',id).b);
 kReady=(id,station)=>command('station_ready',staffServerState.orderCommand(ST,'station_ready',id,{station}).b);
@@ -185,6 +185,32 @@ el.querySelectorAll('[data-print-bill]').forEach(button=>button.onclick=()=>prin
 '''+(HERE/'bill-split.js').read_text(encoding='utf8')+r'''
 const showBillPreview=previewBill;
 el.querySelectorAll('.oc [data-a="bill"]').forEach(button=>button.onclick=()=>showBillPreview(button.dataset.id));
+// Closing without printing is a distinct, owner/admin-only server operation.
+async function closeWithoutPrint(button,id) {
+ const bill=ST.bills[id],ru=ST.lang==='ru';
+ if(!bill||bill.closed||snapshot.me.can_review_bills!==true||button.disabled)return;
+ if(!window.confirm(ru?'Точно хотите закрыть заказ без печати чека?':'Bạn có chắc muốn đóng đơn mà không in hóa đơn?'))return;
+ button.disabled=true;
+ try{
+  const request=button.dataset.request ||= crypto.randomUUID();
+  if(await options.onCloseWithoutPrint?.({bill_id:id,version:bill.version},request)){
+   closeEditor();options.onRender();
+   window.saveNotice?.show(ru?'Заказ закрыт без печати чека':'Đã đóng đơn mà không in hóa đơn');
+  }
+ }finally{if(button.isConnected)button.disabled=false}
+}
+if(snapshot.me.can_review_bills===true && options.onCloseWithoutPrint){
+ for(const card of el.querySelectorAll('.oc.v2')){
+  const id=card.querySelector('[data-a=bill]')?.dataset.id;
+  if(!id||ST.bills[id]?.closed)continue;
+  const button=document.createElement('button');
+  button.type='button';button.className='bill-close-without-print';
+  button.textContent=ST.lang==='ru'?'Закрыть без печати чека':'Đóng không in hóa đơn';
+  button.onclick=()=>closeWithoutPrint(button,id);
+  card.querySelector('.main')?.append(button);
+ }
+}
+
 
 '''+(HERE/'floor-marks.js').read_text(encoding='utf8')+r'''
 swipeCards(el);
@@ -228,6 +254,8 @@ const baseDraw=drawEditor;drawEditor=()=>{baseDraw();const sheet=$('sheetIn'),pi
  const header=sheet.firstElementChild,lines=sheet.querySelector('.ed'),footer=sheet.lastElementChild,content=document.createElement('div'),cart=document.createElement('section');content.className='ed-editor-scroll';cart.className='ed-cart';cart.setAttribute('aria-label',ST.lang==='ru'?'Текущий заказ':'Đơn hiện tại');for(const node of [...sheet.children])if(node!==header&&node!==lines&&node!==footer)content.append(node);const heading=document.createElement('div');heading.className='ed-cart-heading';heading.innerHTML='<strong>'+(ST.lang==='ru'?'Текущий заказ':'Đơn hiện tại')+'</strong><span>'+ED.items.reduce((n,i)=>n+i.qty,0)+'</span>';cart.append(heading,lines,footer);sheet.append(content,cart)};
 const originalOpen=openEditor;openEditor=(id,parent)=>{originalOpen(id,parent);if(ED){ED.check=parent?.check||'Общий счёт';const input=$('sheetIn').querySelector('#edCheck');if(input)input.value=ED.check}};
 const originalClose=closeEditor;closeEditor=()=>{$('sheetIn')?.classList.remove('ed-editor');originalClose()};
+''' + (HERE/'reorder-editor.js').read_text(encoding='utf8') + r'''
+
 if(manual)manual.onclick=()=>openEditor(null,{table:snapshot.tables[0]?.label,lang:'vi'});
 openBillSheet=showBillPreview;
 el.querySelectorAll('[data-ht]').forEach(b=>b.onclick=()=>{const tb=snapshot.tables.find(t=>t.label===b.dataset.ht),bl=Object.values(ST.bills).find(x=>!x.closed&&x.tableId===tb?.id);if(bl)openBillSheet(bl.id);else openEditor(null,{table:tb.label,lang:'vi',no:null})});

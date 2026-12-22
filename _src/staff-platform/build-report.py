@@ -43,6 +43,15 @@ S.vi.histNote='Dữ liệu máy chủ. Nhân viên ghi nhận thanh toán; khôn
 const LANGNAME={ru:'Русский',vi:'Tiếng Việt',en:'English',de:'Deutsch',ko:'한국어',zh:'中文'},t=k=>S[ST.lang][k];
 '''+agg+helpers+renderer+'''
 el.classList.add('original-report');rOwner(el);
+if(report){
+ const billMetric=el.querySelectorAll('.kpi')[1];
+ if(billMetric){
+  const note=document.createElement('span');
+  note.className='bill-no-print-label';
+  note.textContent=(ST.lang==='ru'?'Закрыто без печати: ':'Đóng không in: ')+Number(report.closed_without_print||0);
+  billMetric.append(note);
+ }
+}
 if(!report){el.querySelectorAll(':scope > :not(.pbar)').forEach(n=>n.remove());const loading=document.createElement('p');loading.setAttribute('role','status');loading.textContent='Загружаем отчёт с сервера…';el.append(loading)}
 }
 return {range,render:renderReport};})();

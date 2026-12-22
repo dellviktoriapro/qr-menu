@@ -23,7 +23,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
 applyPalette()}`});
   await page.evaluate(()=>{
    const now=new Date().toISOString(),me={id:'w',name:'Иван',role:'waiter',active:true},cafe={id:'c',name:'Кафе',currency:'VND'};
-   const snapshot={features:{receipt_qr:innerWidth!==1280},cafe,me,server_at:now,staff:[me],menu:[],tables:[],shifts:{w:true},checks:[{id:'ck',bill_id:'bill',label:'Общий счёт'}],
+   const snapshot={features:{receipt_qr:innerWidth!==1280},cafe,me,server_at:now,staff:[me],menu:[{id:'new-dish',external_key:'sunsea|vegetables|0',names:{ru:'Жареные овощи',vi:'Rau'},station:'kitchen',price_minor:70000,active:true},{id:'new-drink',external_key:'sunsea|coffee|0',names:{ru:'Кофе',vi:'Cà phê'},station:'bar',price_minor:40000,active:true}],tables:[],shifts:{w:true},checks:[{id:'ck',bill_id:'bill',label:'Общий счёт'}],
     bills:[{id:'bill',table_id:null,status:'open',version:0,opened_at:now}],
     orders:[{id:'ord',number:1,bill_id:'bill',check_id:'ck',waiter_id:'w',status:'cooking',created_at:now,sent_at:now,items:[{id:'line',quantity:2,station:'kitchen',name_snapshot:{ru:'Филе с овощами',vi:'Cá'},unit_price_minor:150000},{id:'drink',quantity:1,station:'bar',name_snapshot:{ru:'Чай',vi:'Trà'},unit_price_minor:30000}]}]};
    const render=()=>staffFlow.render(document.getElementById('op-content'),{snapshot,cafe,screen:'orders',headerManaged:true,lang:'ru',incoming:[],services:[],onRender:render,
@@ -31,14 +31,33 @@ applyPalette()}`});
      const base='https://vppgtrbewgqigfinknex.supabase.co/storage/v1/object/sign/restaurant-qr/c/';
      return {cafe_id:'c',members:[{...me,tip_url:innerWidth===320?'':base+'tip'}],settings:{payment_url:base+'pay'}};
     },
-    onIssueBill:async body=>{window.sent=body;return !!window.retry}});
-   render();
+    onIssueBill:async body=>{window.sent=body;return !!window.retry},
+    onCommand:async(a,b)=>{window.reorder={a,b};return true},
+    onCloseWithoutPrint:async body=>{window.noPrint=body;return true}});
+   window.fixture=snapshot;window.renderFixture=render;render();
   });
   const click=s=>page.locator(s).first().click();
   await click('[data-wt=all]');
   await click('[data-a=more]');
   assert.equal(await page.locator('#edTable').count(),0);
-  await click('#edX');
+  assert.equal(await page.locator('.ed-cart').count(),0);
+  await page.locator('#reorder-search').fill('Жареные овощи');
+  await click('[data-reorder-item="new-dish"] [data-reorder-delta="1"]');
+  await click('[data-reorder-item="new-dish"] [data-reorder-delta="1"]');
+  assert.equal(await page.locator('[data-reorder-count="new-dish"]').textContent(),'2');
+  assert(await page.locator('.reorder-scroll').evaluate(el=>el.clientHeight>200));
+  await click('#reorder-ok');
+  assert.match(await page.locator('.reorder-preview').textContent(), /Филе с овощами/);
+  assert.match(await page.locator('.reorder-preview').textContent(), /Жареные овощи/);
+  await page.locator('.reorder-review-line summary').click();await page.locator('[data-reorder-note]').fill('Без лука');
+  await click('#reorder-back');assert.equal(await page.locator('[data-reorder-count="new-dish"]').textContent(),'2');
+  await click('#reorder-ok');
+  if(process.env.QA_SHOTS)await page.screenshot({path:process.env.QA_SHOTS+'/reorder-preview-'+width+'.png'});
+  await click('#reorder-send');
+  const reorder=await page.evaluate(()=>window.reorder);
+  assert.equal(reorder.a,'order_create');assert.equal(reorder.b.reorder_bill,'bill');assert.equal(reorder.b.items.length,1);assert.deepEqual(reorder.b.items[0],{id:'new-dish',quantity:2,note:'Без лука'});
+  assert(await page.isHidden('#flow-sheet'));
+  assert.equal(await page.locator('.bill-close-without-print').count(),0);
   await click('[data-a=bill]');
   await click('#split-start');
   await click('[data-add="0"]');
@@ -61,7 +80,16 @@ applyPalette()}`});
   const labels=width===1280?[]:width===320?['Thanh toán']:['Thanh toán','Tiền tip cho nhân viên'];
   assert.deepEqual(await page.evaluate(()=>window.printed),[labels,labels]);
   assert(await page.isHidden('#flow-sheet'));
-  console.log('PASS mobile/desktop split',width);
+  await page.evaluate(()=>{window.fixture.me.role='owner';window.fixture.me.can_review_bills=true;window.renderFixture();window.printed=null});
+  await click('[data-wt=all]');
+  await page.once('dialog',dialog=>dialog.dismiss());
+  await click('.bill-close-without-print');
+  assert.equal(await page.evaluate(()=>window.noPrint),undefined);
+  await page.once('dialog',dialog=>{assert.match(dialog.message(),/без печати/);dialog.accept()});
+  await click('.bill-close-without-print');
+  assert.deepEqual(await page.evaluate(()=>window.noPrint),{bill_id:'bill',version:0});
+  assert.equal(await page.evaluate(()=>window.printed),null);
+  console.log('PASS split/reorder/owner close without print',width);
   await page.close();
  }
  }finally{await browser.close()}
