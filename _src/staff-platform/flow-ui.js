@@ -357,7 +357,7 @@ el.querySelectorAll('[data-a=accept]').forEach(b=>{
 });
 // Signed QR links expire in five minutes. Request fresh links for each bill.
 // Never substitute the person printing for the waiter who took the order.
-async function receiptCodes(orders) {
+async function receiptCodes(orders, language = ST.lang) {
   if (!features.receipt_qr || !options.loadReceiptProfile) return [];
   const waiter = orders.filter(o=>o.waiter).sort((a,b)=>
     (a.acceptedAt || a.createdAt) - (b.acceptedAt || b.createdAt))[0]?.waiter;
@@ -365,10 +365,10 @@ async function receiptCodes(orders) {
     const profile = await options.loadReceiptProfile();
     if (profile.cafe_id !== cafe.id) return [];
     const member = profile.members.find(m=>m.id===waiter && m.active && !m.deleted_at);
-    const ru = ST.lang==='ru';
+    const ru = language==='ru';
     const codes = [
       [profile.settings.payment_url, ru?'Оплата счёта':'Thanh toán'],
-      [member?.tip_url, ru?'Чаевые официанту':'Tip phục vụ']
+      [member?.tip_url, ru?'Чаевые официанту':'Tiền tip cho nhân viên']
     ];
     return codes.filter(([src])=>src && src.startsWith(
       'https://vppgtrbewgqigfinknex.supabase.co/storage/v1/object/sign/restaurant-qr/'+cafe.id+'/'));
@@ -398,13 +398,19 @@ async function addReceiptCodes(parent,codes) {
   if (row.childElementCount) parent.append(row);
 }
 
+function printedBillLine(item) {
+ const dish=M[item.mid];
+ const name=dish.vi || dish.en || dish.ru || 'Món ăn';
+ const note=item.note ? '<span class="note">'+esc(item.note)+'</span>' : '';
+ return '<li><span>'+item.qty+'×</span><span><b>'+esc(name)+'</b>'+note+'</span><span>'+vnd(dish.p*item.qty)+'</span></li>';
+}
 const printReceipt=async(id,checks)=>{
  const bill=ST.bills[id];if(!bill)return;
  const orders=billOrders(bill.id),rows=aggItems(orders);
  const frame=document.createElement('iframe');frame.title='Чек для печати';frame.style.cssText='position:fixed;left:-10000px;top:0;width:80mm;height:100mm;border:0;opacity:0';document.body.append(frame);
  const pages=checks?receiptGroups(orders,checks):[rows];
- const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="ru"><meta charset="utf-8"><title>Чек</title><style>ul{padding:0}.receipt-codes{display:flex;justify-content:center;gap:2mm;margin-top:4mm;break-inside:avoid}figure{margin:0;width:35mm;text-align:center;font:bold 11px Arial}figure img{display:block;width:31mm;height:31mm;object-fit:contain;margin:0 auto 1mm}body{font:14px Arial,sans-serif;width:72mm;margin:0;padding:4mm;color:#111}h1{font-size:18px}li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed #999}strong{display:block;text-align:right;font-size:20px;margin-top:12px}@page{size:80mm auto;margin:0}section+section{break-before:page}.tr,.note{display:block}</style>'+pages.map((items,n)=>'<section><h1>'+esc(cafe.name)+'</h1><p>'+(bill.tableId===null?'Online ':'Стол ')+esc(bill.table)+' · '+new Date().toLocaleString('ru-RU')+'</p>'+(pages.length>1?'<h2>'+esc(t('check'))+' '+(n+1)+' / '+pages.length+'</h2>':'')+'<ul>'+items.map(billLine).join('')+'</ul><strong>'+vnd(tot({items}))+'</strong></section>').join('')+'</html>');doc.close();
- const codes=await receiptCodes(orders);
+ const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="vi"><meta charset="utf-8"><title>Hóa đơn</title><style>ul{padding:0}.receipt-codes{display:flex;justify-content:center;gap:2mm;margin-top:4mm;break-inside:avoid}figure{margin:0;width:35mm;text-align:center;font:bold 11px Arial}figure img{display:block;width:31mm;height:31mm;object-fit:contain;margin:0 auto 1mm}body{font:14px Arial,sans-serif;width:72mm;margin:0;padding:4mm;color:#111}h1{font-size:18px}li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed #999}strong{display:block;text-align:right;font-size:20px;margin-top:12px}@page{size:80mm auto;margin:0}section+section{break-before:page}.tr,.note{display:block}</style>'+pages.map((items,n)=>'<section><h1>'+esc(cafe.name)+'</h1><p>'+(bill.tableId===null?'Đơn trực tuyến ':'Bàn ')+esc(bill.table)+' · '+new Date().toLocaleString('vi-VN')+'</p>'+(pages.length>1?'<h2>'+'Hóa đơn'+' '+(n+1)+' / '+pages.length+'</h2>':'')+'<ul>'+items.map(printedBillLine).join('')+'</ul><strong>Tổng cộng: '+vnd(tot({items}))+'</strong></section>').join('')+'</html>');doc.close();
+ const codes=await receiptCodes(orders, "vi");
  await Promise.all(Array.from(doc.querySelectorAll('section'),page=>addReceiptCodes(page,codes)));
  frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),60000);
 };

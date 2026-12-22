@@ -3,11 +3,28 @@ const numbers=require('./numbers.json');
 const title=n=>typeof n==='string'?n:n?.vi||n?.ru||n?.en||'—';
 function lines(job){
  const p=job.payload;if(job.is_test)return ['ТЕСТ ПЕЧАТИ — НЕ ЗАКАЗ',p.destination||'',...p.lines.slice(1),'TEST PRINT — NOT AN ORDER'];
+ if(job.purpose==='receipt')return guestReceipt(p);
  const result=[p.title,p.cafe||'',`Стол / Ban: ${p.table||'—'}`];if(p.order_number)result.push(`Заказ / Order: ${p.order_number}`);
- if(p.comment)result.push(p.comment);if(p.wishes?.length){const tags={kid:'С ребёнком / Co tre em',together:'Подать вместе / Cung luc',drinksfirst:'Сначала напитки / Do uong truoc',nospicy:'Не остро / Khong cay',spicy:'Остро / Cay'};result.push(p.wishes.map(x=>tags[x]||x).join('; '));}let total=0;
- for(const i of p.items||[]){const key=String(i.key||'').split('|').slice(1).join('|'),num=numbers[key],name=title(i.name);result.push(`${i.qty} x ${num&&!name.startsWith('№ ')?'№ '+num+' · ':''}${name}`);if(i.name?.ru&&i.name?.ru!==name)result.push(i.name.ru);if(i.note)result.push('  '+i.note);if(job.purpose==='receipt'){const sum=i.qty*i.price;total+=sum;result.push(sum.toLocaleString('vi-VN')+' '+(p.currency||'VND'))}}
- if(job.purpose==='receipt')result.push('------------------------','ИТОГО / TONG: '+total.toLocaleString('vi-VN')+' '+(p.currency||'VND'));
+ if(p.comment)result.push(p.comment);if(p.wishes?.length){const tags={kid:'С ребёнком / Co tre em',together:'Подать вместе / Cung luc',drinksfirst:'Сначала напитки / Do uong truoc',nospicy:'Не остро / Khong cay',spicy:'Остро / Cay'};result.push(p.wishes.map(x=>tags[x]||x).join('; '));}
+ for(const i of p.items||[]){const key=String(i.key||'').split('|').slice(1).join('|'),num=numbers[key],name=title(i.name);result.push(`${i.qty} x ${num&&!name.startsWith('№ ')?'№ '+num+' · ':''}${name}`);if(i.name?.ru&&i.name?.ru!==name)result.push(i.name.ru);if(i.note)result.push('  '+i.note);}
  return result.filter(Boolean);
+}
+function guestReceipt(payload) {
+ const currency=payload.currency || 'VND';
+ const amount=value=>value.toLocaleString('vi-VN')+' '+currency;
+ const rows=['HÓA ĐƠN',payload.cafe,payload.table?'Bàn '+payload.table:'Đơn trực tuyến'];
+ let total=0;
+ for(const item of payload.items || []) {
+  const name=typeof item.name==='string'?item.name:item.name?.vi || item.name?.en || item.name?.ru || 'Món ăn';
+  const number=numbers[String(item.key || '').split('|').slice(1).join('|')];
+  rows.push(item.qty+' × '+(number && !name.startsWith('№ ')?'№ '+number+' · ':'')+name);
+  if(item.note)rows.push('  '+item.note);
+  const subtotal=item.qty*item.price;
+  rows.push(amount(subtotal));
+  total+=subtotal;
+ }
+ rows.push('------------------------','Tổng cộng: '+amount(total));
+ return rows.filter(Boolean);
 }
 function raster(job,canvasLib){
  const width=job.printer.paper_width===58?384:576,font=24,lineHeight=34,margin=16,measure=canvasLib.createCanvas(width,1).getContext('2d');measure.font=`${font}px Arial`;const rows=[];

@@ -1,6 +1,6 @@
 // Signed QR links expire in five minutes. Request fresh links for each bill.
 // Never substitute the person printing for the waiter who took the order.
-async function receiptCodes(orders) {
+async function receiptCodes(orders, language = ST.lang) {
   if (!features.receipt_qr || !options.loadReceiptProfile) return [];
   const waiter = orders.filter(o=>o.waiter).sort((a,b)=>
     (a.acceptedAt || a.createdAt) - (b.acceptedAt || b.createdAt))[0]?.waiter;
@@ -8,10 +8,10 @@ async function receiptCodes(orders) {
     const profile = await options.loadReceiptProfile();
     if (profile.cafe_id !== cafe.id) return [];
     const member = profile.members.find(m=>m.id===waiter && m.active && !m.deleted_at);
-    const ru = ST.lang==='ru';
+    const ru = language==='ru';
     const codes = [
       [profile.settings.payment_url, ru?'Оплата счёта':'Thanh toán'],
-      [member?.tip_url, ru?'Чаевые официанту':'Tip phục vụ']
+      [member?.tip_url, ru?'Чаевые официанту':'Tiền tip cho nhân viên']
     ];
     return codes.filter(([src])=>src && src.startsWith(
       'https://vppgtrbewgqigfinknex.supabase.co/storage/v1/object/sign/restaurant-qr/'+cafe.id+'/'));
