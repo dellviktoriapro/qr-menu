@@ -58,7 +58,7 @@ applyPalette()}`});
   await page.evaluate(()=>window.retry=true);
   await click('#issue-bill-ok');
   await page.waitForFunction(()=>window.printed);
-  const labels=width===1280?[]:width===320?['Оплата счёта']:['Оплата счёта','Чаевые официанту'];
+  const labels=width===1280?[]:width===320?['Thanh toán']:['Thanh toán','Tiền tip cho nhân viên'];
   assert.deepEqual(await page.evaluate(()=>window.printed),[labels,labels]);
   assert(await page.isHidden('#flow-sheet'));
   console.log('PASS mobile/desktop split',width);
