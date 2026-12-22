@@ -38,25 +38,90 @@
 
 .original-staff .staff-invite-roles{display:grid;gap:8px}.original-staff .staff-invite-role-picker{max-width:none}.original-staff .staff-invite-role-picker summary{min-height:48px;box-sizing:border-box;display:list-item;padding:14px 16px}
 /* Keep staff actions available in a compact menu. */
-#operations-root .original-staff .staff-more{position:relative;min-width:42px}
-#operations-root .original-staff .staff-more summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:42px;height:40px;border:1px solid var(--op-line);border-radius:7px;color:var(--op-ink);font-size:22px;line-height:1}
-#operations-root .original-staff .staff-more summary::-webkit-details-marker{display:none}
-#operations-root .original-staff .staff-more .acts{padding:8px 0;display:flex;flex-direction:column;align-items:stretch;gap:6px}
-#operations-root .original-staff .staff-more .acts button{white-space:normal;text-align:left}
-@media(max-width:760px){
- #operations-root .original-staff .tbl{overflow:visible;max-width:100%}
- #operations-root .original-staff .tbl table,#operations-root .original-staff .tbl tbody{display:block;width:100%;min-width:0}
- #operations-root .original-staff .tbl tr:first-child{display:none}
- #operations-root .original-staff .tbl tr:not(:first-child){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:15px 0;border-bottom:1px solid var(--op-line)}
- #operations-root .original-staff .tbl td{display:block;box-sizing:border-box;width:auto!important;height:auto!important;min-width:0;padding:0!important;border:0;white-space:normal;overflow-wrap:anywhere}
- #operations-root .original-staff .tbl td[data-label]:before{content:attr(data-label);display:block;margin-bottom:3px;font-size:11px;color:var(--op-muted);font-weight:500}
- #operations-root .original-staff .tbl td:nth-child(1){grid-column:1;grid-row:1}
- #operations-root .original-staff .tbl td:nth-child(2){grid-column:1 / -1}
- #operations-root .original-staff .tbl td:nth-child(3){grid-column:1}
- #operations-root .original-staff .tbl td:nth-child(4){grid-column:1}
- #operations-root .original-staff .tbl td:nth-child(5){grid-column:2;grid-row:1 / span 4;align-self:start}
- #operations-root .original-staff .staff-role-picker{min-width:0;width:min(100%,250px)}
- #operations-root .original-staff .staff-more .acts{min-width:110px}
+/* Team: one compact row per employee, with field labels directly above values. */
+#operations-root .original-staff .card.staff-team-card {min-width:0}
+#operations-root .original-staff .staff-team-list {display:grid;min-width:0}
+#operations-root .original-staff .staff-member {
+ display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:12px;align-items:center;
+ min-width:0;padding:13px 0;border-bottom:1px solid var(--op-line);
 }
-#operations-root .original-staff .staff-actions-cell{width:64px}
+#operations-root .original-staff .staff-member:last-child {border-bottom:0}
+#operations-root .original-staff .staff-member dl {
+ display:grid;grid-template-columns:minmax(0,1.35fr) minmax(100px,1.1fr) minmax(0,1.1fr) minmax(0,.9fr);
+ align-items:start;gap:12px;margin:0;min-width:0;
+}
+#operations-root .original-staff .staff-member-field {min-width:0;display:grid;gap:5px}
+#operations-root .original-staff .staff-member dt {font:500 12px/1.2 Manrope,system-ui;color:var(--op-muted);margin:0;white-space:nowrap}
+#operations-root .original-staff .staff-member dd {
+ margin:0;min-width:0;font:550 14px/1.35 Manrope,system-ui;color:var(--op-ink);
+ overflow:hidden;white-space:normal;overflow-wrap:anywhere;
+}
+#operations-root .original-staff .staff-member-name strong {font-weight:700}
+#operations-root .original-staff .staff-member-phone dd {font-variant-numeric:tabular-nums;white-space:nowrap}
+#operations-root .original-staff :is(.staff-member-name,.staff-member-role) dd {
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:normal;word-break:normal;
+}
+#operations-root .original-staff .staff-member-state {color:var(--op-ink);white-space:nowrap}
+#operations-root .original-staff .staff-role-compact {display:none}
+@media(max-width:760px){
+ #operations-root .original-staff .staff-role-full {display:none}
+ #operations-root .original-staff .staff-role-compact {display:inline}
+}
+#operations-root .original-staff .staff-member-state.is-blocked {color:var(--op-muted)}
+#operations-root .original-staff .staff-member-status:has(.is-shift) dt::after {
+ content:"";display:inline-block;vertical-align:middle;width:6px;height:6px;margin-left:4px;
+ border-radius:50%;background:var(--design-secondary);box-shadow:0 0 0 2px color-mix(in srgb,var(--design-secondary) 28%,transparent);
+}
+#operations-root .original-staff .staff-member-actions {min-width:0;display:flex;justify-content:flex-end}
+#operations-root .original-staff .staff-more {position:relative;min-width:0}
+#operations-root .original-staff .staff-more summary {
+ list-style:none;cursor:pointer;display:grid;place-items:center;width:42px;height:44px;
+ border:1px solid var(--op-line);border-radius:8px;color:var(--op-ink);font:600 22px/1 Manrope,system-ui;
+}
+#operations-root .original-staff .staff-more summary::-webkit-details-marker {display:none}
+#operations-root .original-staff .staff-more .staff-action-menu {
+ position:fixed;inset:auto;margin:0;box-sizing:border-box;width:248px;max-width:calc(100vw - 16px);
+ max-height:min(75dvh,430px);overflow:auto;padding:12px;border:1px solid var(--op-line);border-radius:12px;
+ background:var(--design-surface);color:var(--design-ink);box-shadow:0 12px 36px var(--scene-shadow,#0004);
+ flex-direction:column;align-items:stretch;gap:8px;z-index:1000;
+}
+#operations-root .original-staff .staff-more .staff-action-menu:not(:popover-open) {display:none!important}
+#operations-root .original-staff .staff-more .staff-action-menu:popover-open {display:flex!important}
+#operations-root .original-staff .staff-menu-name {font-size:14px;white-space:normal;overflow-wrap:anywhere}
+#operations-root .original-staff .staff-action-menu>small {font-size:11px;color:var(--design-muted);white-space:normal;overflow-wrap:anywhere;letter-spacing:0;text-transform:none}
+#operations-root .original-staff .staff-action-menu button {font-size:13px;min-height:42px;white-space:normal;text-align:left}
+#operations-root .original-staff .staff-action-menu [data-member-roles] {margin:0;padding:8px 0;gap:8px}
+#operations-root .original-staff .staff-action-menu [data-member-roles][hidden] {display:none!important}
+#operations-root .original-staff .staff-action-menu fieldset {margin:0;padding:0;border:0;display:grid;gap:4px}
+#operations-root .original-staff .staff-action-menu legend {font-size:12px;color:var(--design-muted);margin-bottom:6px}
+#operations-root .original-staff .staff-action-menu label {display:flex!important;flex-direction:row!important;align-items:center;gap:9px!important;padding:5px 0;margin:0!important;font-size:13px}
+#operations-root .original-staff .staff-action-menu input[type=checkbox] {width:18px!important;height:18px;min-height:18px!important;margin:0;accent-color:var(--design-accent)}
+@media(max-width:760px){
+ #operations-root .app-content.original-staff:has(.staff-team-card) {padding-inline:10px!important}
+ #operations-root .original-staff .card.staff-team-card {padding:14px 10px!important}
+ #operations-root .original-staff .card.staff-team-card h3 {margin:0 0 4px!important}
+ #operations-root .original-staff .staff-member {grid-template-columns:minmax(0,1fr) 36px;gap:6px;padding:11px 0}
+ #operations-root .original-staff .staff-member dl {grid-template-columns:minmax(0,1.05fr) 98px minmax(0,1.18fr) minmax(58px,.95fr);gap:6px}
+ #operations-root .original-staff .staff-member dt {font-size:11px}
+ #operations-root .original-staff .staff-member dd {font-size:11.5px}
+ #operations-root .original-staff .staff-more summary {width:36px;min-height:44px;height:44px}
+}
+@media(max-width:350px){
+ #operations-root .original-staff .card.staff-team-card {padding-inline:7px!important}
+ #operations-root .original-staff .staff-member {grid-template-columns:minmax(0,1fr) 32px;gap:4px}
+ #operations-root .original-staff .staff-member dl {grid-template-columns:minmax(49px,1fr) 86px minmax(52px,1.08fr) 51px;gap:3px}
+ #operations-root .original-staff .staff-member dt {font-size:9.5px}
+ #operations-root .original-staff .staff-member dd {font-size:10.5px}
+ #operations-root .original-staff .staff-member-status dd {font-size:10px}
+ #operations-root .original-staff .staff-more summary {width:32px}
+ #operations-root .original-staff .staff-member-status:has(.is-shift) dt::after {width:4px;height:4px;margin-left:2px}
+}
 #operations-root .original-staff .card{border-radius:10px;box-shadow:0 3px 12px color-mix(in srgb,var(--design-frame) 12%,transparent)}
+
+#operations-root .original-staff .card.staff-team-card .staff-action-menu > button {
+ background:var(--glass-field,var(--op-raised))!important;color:var(--design-ink)!important;
+ border:1px solid var(--op-line)!important;box-shadow:none!important;
+}
+#operations-root .original-staff .card.staff-team-card .staff-action-menu form button[type=submit] {
+ background:var(--scene-button-gradient)!important;color:var(--scene-button-ink)!important;
+}

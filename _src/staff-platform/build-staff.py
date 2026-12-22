@@ -16,11 +16,10 @@ def build():
  renderer=renderer.replace('<option value="${r}">${esc(roleName(r))}</option>','<option value="${r}" ${x.role===r?"selected":""}>${esc(roleName(r))}</option>')
  import re
  renderer=re.sub(r'<select data-role-s=.*?</select>', '${rolePicker(x)}', renderer)
- # A flex container belongs inside a cell; applying flex to td breaks table row borders.
- renderer=renderer.replace('<td class="acts">',"""<td class="staff-actions-cell"><details class="staff-more"><summary aria-label="${esc((ST.lang==='ru'?'Действия: ':'Thao tác: ')+x.name)}">⋯</summary><div class="acts">""").replace('</button>`}</td></tr>','</button>`}</div></details></td></tr>')
- # Column labels remain available when rows become cards on a phone.
- renderer=renderer.replace('<td><b>${esc(x.name)}</b>', """<td data-label="${esc(ST.lang==='ru'?'Имя':'Tên')}"><b>${esc(x.name)}</b>""").replace('<td>${esc(x.phone)}</td>', """<td data-label="${esc(ST.lang==='ru'?'Телефон':'Điện thoại')}">${esc(x.phone)}</td>""").replace('<td>${x.role===', """<td data-label="${esc(ST.lang==='ru'?'Роль':'Vai trò')}">${x.role===""").replace('<td>${x.status===', """<td data-label="${esc(ST.lang==='ru'?'Статус':'Trạng thái')}">${x.status===""")
- renderer=renderer.replace('<span class="pill st-ready">${esc(t("onShift"))}</span>','<span class="pill staff-shift-badge">${esc(t("onShift"))}</span>')
+ # A compact member list uses semantic label/value pairs across each row.
+ team_start=renderer.index('   <div class="card"><h3>${esc(t("team"))}')
+ team_end=renderer.index('</table></div></div>',team_start)+len('</table></div></div>')
+ renderer=renderer[:team_start]+'''   <section class="card staff-team-card"><h3>${esc(t("team"))} · ${team.length}</h3><div class="staff-team-list" role="list">${team.map(memberRow).join("")}</div></section>'''+renderer[team_end:]
  renderer=renderer.replace('src="${ST.payQr}"','src="${esc(ST.payQr)}"')
  settings_markup=settings_markup.replace('src="${ST.payQr}"','src="${esc(ST.payQr)}"')
  tip=s[s.index('function openTipQr()'):s.index('let ED=null;')]
@@ -34,12 +33,57 @@ function renderStaff(el,options){
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 '''+strings+'''
  S.ru.payQrH='Банковский QR для оплаты в вашем кафе. Банк и касса не подключаются.';S.ru.r_kitchen='Кухня';S.ru.r_bar='Бар';S.vi.r_kitchen='Bếp';S.vi.r_bar='Bar';const t=k=>S[ST.lang][k],ROLE_OPTS=['waiter','kitchen','bar','manager'],roleName=r=>t('r_'+r),wname=id=>ST.staff.find(s=>s.id===id)?.name||'—';
- function rolePicker(x){const m=data.members.find(m=>m.id===x.id),roles=m?.roles||[x.role];if(data.role!=='owner'||x.id===data.me)return esc(roles.map(roleName).join(', '));return `<details class="staff-role-picker"><summary>${esc(roles.map(roleName).join(', '))}</summary><form popover="auto" data-member-roles="${esc(x.id)}"><fieldset><legend>Роли сотрудника</legend>${ROLE_OPTS.map(role=>`<label><input type="checkbox" name="roles" value="${role}" ${roles.includes(role)?'checked':''}>${esc(roleName(role))}</label>`).join('')}</fieldset><button type="submit">Сохранить</button></form></details>`;}
+ function memberRow(x){
+  const ru=ST.lang==='ru',m=data.members.find(m=>m.id===x.id),roles=m?.roles?.length?m.roles:[x.role];
+  const role=roles.map(roleName).join(', '),compactRole=roles.map(value=>ru&&value==='manager'?'Управл.':roleName(value)).join(', '),blocked=x.status==='blocked',shift=!blocked&&ST.shift[x.id];
+  const name=x.role==='owner'&&/^owner[.][a-f0-9-]{36}$/i.test(x.name)?(ru?'Владелец':'Chủ quán'):x.name;
+  const status=blocked?(ru?'Неактивен':'Không hoạt động'):(ru?'Активен':'Hoạt động');
+  const statusTitle=shift?status+' · '+t('onShift'):status;
+  const canManage=data.role==='owner'&&x.role!=='owner'&&x.id!==data.me;
+  const cell=(label,value,cls='',title='')=>`<div class="staff-member-field ${cls}"><dt>${esc(label)}</dt><dd${title?' title="'+esc(title)+'"':''}>${value}</dd></div>`;
+  const actions=canManage?`<details class="staff-more"><summary aria-label="${esc((ru?'Действия: ':'Thao tác: ')+name)}">⋯</summary>
+    <div class="acts staff-action-menu" popover="auto">
+     <strong class="staff-menu-name">${esc(name)}</strong><small>${esc(x.phone||'—')} · ${esc(role)}${x.role==='waiter'?' · QR '+(x.tipQr?'✓':'—'):''}</small>
+     <button type="button" data-edit-member-roles>${ru?'Изменить роли':'Sửa vai trò'}</button>
+     <form data-member-roles="${esc(x.id)}" hidden>
+      <fieldset><legend>${ru?'Роли сотрудника':'Vai trò nhân viên'}</legend>${ROLE_OPTS.map(value=>`<label><input type="checkbox" name="roles" value="${value}" ${roles.includes(value)?'checked':''}>${esc(roleName(value))}</label>`).join('')}</fieldset>
+      <button type="submit">${ru?'Сохранить':'Lưu'}</button>
+     </form>
+     <button class="btn ghost sm" type="button" data-blk="${esc(x.id)}">${esc(blocked?t('unblockB'):t('blockB'))}</button>
+     <button class="btn ghost sm danger" type="button" data-del="${esc(x.id)}">${esc(t('deleteB'))}</button>
+    </div></details>`:'';
+  return `<article class="staff-member" role="listitem"><dl>
+   ${cell(ru?'Имя':'Tên','<strong>'+esc(name)+'</strong>','staff-member-name',name)}
+   ${cell(t('phone'),esc(x.phone||'—'),'staff-member-phone',x.phone||'—')}
+   ${cell(t('role'),'<span class="staff-role-full">'+esc(role)+'</span><span class="staff-role-compact">'+esc(compactRole)+'</span>','staff-member-role',role)}
+   ${cell(t('status'),'<span class="staff-member-state '+(blocked?'is-blocked':shift?'is-shift':'is-active')+'" aria-label="'+esc(statusTitle)+'">'+esc(status)+'</span>','staff-member-status',statusTitle)}
+   </dl><div class="staff-member-actions">${actions}</div></article>`;
+ }
+
 '''+renderer+'''
  el.classList.add('original-report','original-staff');rStaff(el);
- el.querySelectorAll('.staff-more').forEach(menu=>{if(!menu.querySelector('button'))menu.remove()});
  const invoke=(command,body)=>options.onAction(command,body);
- el.querySelectorAll('.staff-role-picker').forEach(picker=>{const popup=picker.querySelector('[popover]');picker.addEventListener('toggle',()=>{if(picker.open){const rect=picker.querySelector('summary').getBoundingClientRect();popup.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-256))+'px';popup.style.top=Math.max(8,Math.min(rect.bottom+6,window.innerHeight-270))+'px';popup.showPopover()}else if(popup.matches(':popover-open'))popup.hidePopover()});popup.addEventListener('toggle',e=>{if(e.newState==='closed'&&!popup.matches(':popover-open'))picker.open=false})});
+ const positionStaffPopup=(picker,popup)=>{
+  const rect=picker.querySelector('summary').getBoundingClientRect();
+  const left=picker.classList.contains('staff-more')?rect.right-popup.offsetWidth:rect.left;
+  popup.style.left=Math.max(8,Math.min(left,window.innerWidth-popup.offsetWidth-8))+'px';
+  popup.style.top=Math.max(8,Math.min(rect.bottom+6,window.innerHeight-popup.offsetHeight-8))+'px';
+ };
+ el.querySelectorAll('.staff-role-picker,.staff-more').forEach(picker=>{
+  const popup=picker.querySelector('[popover]');
+  picker.addEventListener('toggle',()=>{
+   if(picker.open){
+    if(!popup.matches(':popover-open'))popup.showPopover();
+    positionStaffPopup(picker,popup);
+   }else if(popup.matches(':popover-open'))popup.hidePopover();
+  });
+  popup.addEventListener('toggle',e=>{if(e.newState==='closed'&&!popup.matches(':popover-open'))picker.open=false});
+ });
+ el.querySelectorAll('[data-edit-member-roles]').forEach(button=>button.onclick=()=>{
+  const form=button.nextElementSibling;form.hidden=!form.hidden;button.setAttribute('aria-expanded',String(!form.hidden));
+  positionStaffPopup(button.closest('details'),button.closest('[popover]'));
+  if(!form.hidden)form.querySelector('input')?.focus();
+ });
  el.querySelectorAll('form[data-member-roles]').forEach(form=>form.onsubmit=e=>{e.preventDefault();const m=data.members.find(m=>m.id===form.dataset.memberRoles),roles=new FormData(form).getAll('roles');if(!roles.length){options.onNotice('Выберите хотя бы одну роль.');return}form.closest('details').open=false;invoke('member_set',{user_id:m.id,role:roles.includes(m.role)?m.role:roles[0],roles,active:m.active})});
 
   const form=el.querySelector('#staff-invite-form');const rememberInvite=()=>inviteDrafts.set(key,{name:form.elements.name.value,roles:new FormData(form).getAll('roles')});form.addEventListener('input',rememberInvite);form.querySelector('[data-save-invite-roles]').onclick=()=>{const roles=new FormData(form).getAll('roles');if(!roles.length){options.onNotice('Выберите хотя бы одну роль.');return}rememberInvite();const picker=form.querySelector('.staff-role-picker');picker.querySelector('summary').textContent=roles.map(roleName).join(', ');picker.open=false;window.saveNotice.show(options.lang==='vi'?'Đã chọn vai trò':'Роли выбраны для приглашения')};form.onsubmit=async e=>{e.preventDefault();const f=new FormData(form),name=f.get('name').trim(),roles=f.getAll('roles'),email='';if(!roles.length){options.onNotice('Выберите хотя бы одну роль.');return}const role=roles.includes(currentLink?.role)?currentLink.role:roles[0];const result=await invoke('invite_create',{name,role,roles,mode:'link',...(currentLink?.id?{replace_id:currentLink.id}:{})});if(result?.token){inviteDrafts.delete(key);links.set(key,{name,email,role,roles,id:result.id,expires_at:result.expires_at,url:'https://dellviktoriapro.github.io/qr-menu/app/#staff='+result.token});options.onRefresh()}else if(result?.reissue_required){inviteDrafts.delete(key);links.set(key,{name,email,role,roles,id:result.id,expires_at:result.expires_at});options.onNotice('Приглашение создано, но ссылка не была получена. Перевыпустите её — старая будет отменена.');options.onRefresh()}};
@@ -49,8 +93,8 @@ function renderStaff(el,options){
  el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>options.onApprove(b.dataset.ok,el.querySelector(`[data-rrole="${b.dataset.ok}"]`).value));
  el.querySelectorAll('[data-rej]').forEach(b=>b.onclick=()=>invoke('reject',{pending_id:b.dataset.rej}));
  const member=(id,role,active,deleted=false)=>invoke('member_set',{user_id:id,role,active,deleted});
- el.querySelectorAll('[data-blk]').forEach(b=>b.onclick=()=>{const x=ST.staff.find(s=>s.id===b.dataset.blk);member(x.id,x.role,x.status==='blocked')});
- el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Точно удалить?';return}const x=ST.staff.find(s=>s.id===b.dataset.del);member(x.id,x.role,false,true)});
+ el.querySelectorAll('[data-blk]').forEach(b=>b.onclick=()=>{const x=ST.staff.find(s=>s.id===b.dataset.blk);b.closest('details').open=false;member(x.id,x.role,x.status==='blocked')});
+ el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Точно удалить?';return}const x=ST.staff.find(s=>s.id===b.dataset.del);b.closest('details').open=false;member(x.id,x.role,false,true)});
  el.querySelectorAll('[data-role-s]').forEach(b=>b.onchange=()=>{const x=ST.staff.find(s=>s.id===b.dataset.roleS);member(x.id,b.value,x.status==='active')});
  if(data.role!=='owner'){el.querySelector('.staff-invite-card')?.parentElement.remove();el.querySelectorAll('[data-blk],[data-del],[data-role-s]').forEach(n=>{if(n.tagName==='SELECT'){const text=document.createElement('span');text.textContent=n.options[n.selectedIndex]?.text||'';n.replaceWith(text)}else n.remove()})}
  el.querySelectorAll('.staff-more').forEach(menu=>{if(!menu.querySelector('button'))menu.remove()});
