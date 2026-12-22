@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
  try{
-  const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
   page.setDefaultTimeout(5000);
   const errors=[],fixtures=new Map();
   page.on('pageerror',e=>errors.push(e.message));
@@ -34,7 +34,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    staffData={me:'x',members:[me],role,settings:{},requests:[],audit:[],events:[],invites:[]};view=screen;shell();render();
   }};`;
   await inject(source('operations').replace('return {start,openAdmin,stop};',replacement));
-  const ids=['glass-pine','glass-olive','glass-aqua','glass-wine','glass-rose'];
+  const ids=['glass-pine','glass-olive','glass-aqua','glass-wine','glass-rose','glass-sea-light','glass-sea-dark','glass-coast-light','glass-coast-dark'];
   assert.deepEqual(await page.evaluate(()=>THEMES.map(t=>t.id)),ids);
   assert.equal(await page.evaluate(()=>resolveTheme('wine').id),'glass-wine');
   for(const width of [320,390,1280]){
@@ -47,19 +47,42 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
     const size=await page.evaluate(()=>({screen:innerWidth,doc:document.documentElement.scrollWidth,card:document.querySelector('.original-flow .oc.v2')?.scrollWidth,inner:document.querySelector('.original-flow .oc.v2')?.clientWidth}));
     assert(size.doc<=size.screen+1,JSON.stringify(size));if(size.card)assert(size.card<=size.inner+1,JSON.stringify(size));
     const bg=await page.locator('#operations-root .app-workspace').evaluate(node=>getComputedStyle(node).backgroundImage);
-    assert(bg.includes(id+'-mist-'),bg.slice(0,150));
+    const artwork=id.startsWith('glass-sea-')?'glass-aqua':id.startsWith('glass-coast-')?'glass-coast':id;
+    assert(bg.includes(artwork+'-mist-'),bg.slice(0,150));
     if(process.env.QA_SHOTS&&width===390)await page.screenshot({path:path.join(process.env.QA_SHOTS,id+'-live-orders.png')});
    }
    await page.evaluate(()=>{operationsUi.stop();adminUi.shell();document.querySelector('#admin-nav-appearance').click()});
+   // Simulate an installable browser without triggering installation.
+   await page.evaluate(()=>{
+    const install=document.createElement('button');install.id='install-app';install.className='quiet';install.textContent='Установить приложение';
+    document.querySelector('#admin-sidebar-exit-slot').append(install);
+   });
    for(const id of ids){
     await page.locator('.theme-choices button[value="'+id+'"]').click();
     assert.equal(await page.locator('#admin-root').getAttribute('data-palette'),id);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    const controls=await page.evaluate(()=>{
+     const root=document.querySelector('#admin-root'),css=getComputedStyle(root);
+     const appearance=id=>{const style=getComputedStyle(document.getElementById(id));return [style.backgroundImage,style.backgroundColor,style.color,style.borderColor]};
+     const swatch=document.createElement('span');root.append(swatch);
+     const color=value=>{swatch.style.color=value;return getComputedStyle(swatch).color};
+     const expected={field:color(css.getPropertyValue('--glass-field')),ink:color(css.getPropertyValue('--design-ink')),frame:color(css.getPropertyValue('--design-frameInk'))};
+     swatch.remove();
+     return {exit:appearance('admin-exit'),install:appearance('install-app'),badge:appearance('admin-inbox-count'),expected};
+    });
+    assert(controls.exit[0].includes('linear-gradient')&&controls.exit[0]===controls.install[0],JSON.stringify(controls));
+    assert.equal(controls.exit[2],controls.expected.frame);
+    assert.equal(controls.install[2],controls.expected.frame);
+    assert.equal(controls.badge[1],controls.expected.field);
+    assert.equal(controls.badge[2],controls.expected.ink);
+    if(width<761)await page.locator('#admin-root .app-menu-toggle').click();
+    if(process.env.QA_SHOTS&&width===390)await page.screenshot({path:path.join(process.env.QA_SHOTS,id+'-admin-sidebar.png')});
+    if(width<761)await page.locator('#admin-root .app-sidebar-close').click();
    }
    await page.evaluate(()=>saveNotice.clear());
    if(process.env.QA_SHOTS)await page.screenshot({path:path.join(process.env.QA_SHOTS,'glass-live-admin-'+width+'.png')});
    await page.evaluate(()=>{operationsUi.example('owner','glass-aqua','appearance')});
-   assert.equal(await page.locator('.op-palettes button[data-palette]').count(),5);
+   assert.equal(await page.locator('.op-palettes button[data-palette]').count(),ids.length);
    assert(await page.locator('.op-palettes button[data-palette=glass-aqua]').getAttribute('aria-pressed')==='true');
   }
   assert.deepEqual(errors,[]);

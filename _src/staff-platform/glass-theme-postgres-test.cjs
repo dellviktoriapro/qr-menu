@@ -12,7 +12,8 @@ const { PGlite } = require(process.env.PGLITE_MODULE || '@electric-sql/pglite');
    '20261106081656_foundation_baseline.sql',
    '20261106081658_staff_commands.sql',
    '20261106173839_cafe_design_preference.sql',
-   '20261222000200_glass_themes.sql'
+   '20261222000200_glass_themes.sql',
+   '20261222000300_coastal_themes.sql'
   ]) await db.exec(fs.readFileSync('supabase/migrations/' + file,'utf8'));
   const cafe = '00000000-0000-4000-8000-000000000010';
   const owner = '00000000-0000-4000-8000-000000000002';
@@ -22,7 +23,7 @@ const { PGlite } = require(process.env.PGLITE_MODULE || '@electric-sql/pglite');
   await db.query("insert into rp_memberships(cafe_id,user_id,role,display_name) values($1,$2,'owner','Owner'),($1,$3,'waiter','Waiter')",[cafe,owner,waiter]);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
   const save = theme => db.query("select rp_private.set_cafe_design($1,gen_random_uuid(),jsonb_build_object('design',$2::text))",[cafe,theme]);
-  for (const theme of ['pine','glass-pine','glass-olive','glass-aqua','glass-wine','glass-rose']) {
+  for (const theme of ['pine','glass-pine','glass-olive','glass-aqua','glass-wine','glass-rose','glass-sea-light','glass-sea-dark','glass-coast-light','glass-coast-dark']) {
    await save(theme);
    assert.equal((await db.query('select design from rp_cafes where id=$1',[cafe])).rows[0].design,theme);
   }

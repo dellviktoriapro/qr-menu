@@ -1187,7 +1187,7 @@ body.admin-mode #admin-dialog .settings-actions .cafe-links {margin:0;display:fl
 body:is([data-cafe-theme=sage],[data-cafe-theme=atelier]) #admin-dialog input[type=date] {color-scheme:light!important}
 body:is([data-cafe-theme=sage],[data-cafe-theme=atelier]) #admin-dialog input[type=date]::-webkit-calendar-picker-indicator {filter:none!important}
 
-/* Approved glass design collection. Scoped to its own five palette IDs. */
+/* Approved glass design collection. Shared by all glass palettes. */
 :is(body[data-cafe-theme="glass-pine"],#operations-root[data-palette="glass-pine"],#admin-root[data-palette="glass-pine"]) {
  --glass-wallpaper:url("assets/glass-pine-mist-164b08efc173.webp");
  --glass-scene:linear-gradient(158deg,#52796cb8 0%,#244f4de8 45%,#102f37f0 100%);
@@ -1202,7 +1202,7 @@ body:is([data-cafe-theme=sage],[data-cafe-theme=atelier]) #admin-dialog input[ty
  --glass-soft:rgba(249,243,214,.10);--glass-top:rgba(75,78,63,.23);--glass-nav:rgba(63,67,52,.86);
  --glass-ready-bg:rgba(204,225,160,.18);--glass-accent:#e0cfa7;--glass-accent-to:#cdbb96;
 }
-:is(body[data-cafe-theme="glass-aqua"],#operations-root[data-palette="glass-aqua"],#admin-root[data-palette="glass-aqua"]) {
+:is(body:is([data-cafe-theme="glass-aqua"],[data-cafe-theme="glass-sea-light"],[data-cafe-theme="glass-coast-light"]),#operations-root[data-palette="glass-aqua"],#admin-root[data-palette="glass-aqua"]) {
  --glass-wallpaper:url("assets/glass-aqua-mist-b5039b3c08b1.webp");
  --glass-scene:linear-gradient(150deg,#f7f4e7d8 0%,#cfe5dfc4 48%,#e3efe8ec 100%);
  --glass-panel:rgba(250,254,251,.47);--glass-field:rgba(249,254,251,.53);--glass-edge:rgba(38,90,89,.23);
@@ -1222,6 +1222,35 @@ body:is([data-cafe-theme=sage],[data-cafe-theme=atelier]) #admin-dialog input[ty
  --glass-panel:rgba(69,66,80,.36);--glass-field:rgba(60,56,70,.34);--glass-edge:rgba(255,243,248,.28);
  --glass-soft:rgba(255,239,247,.11);--glass-top:rgba(69,67,79,.22);--glass-nav:rgba(52,51,64,.86);
  --glass-ready-bg:rgba(182,212,233,.20);--glass-accent:#e4bdc8;--glass-accent-to:#cba5b7;
+}
+/* Coastal photographs use the same glass surfaces with distinct day and evening washes. */
+:is(body[data-cafe-theme="glass-sea-light"],#operations-root[data-palette="glass-sea-light"],#admin-root[data-palette="glass-sea-light"]) {
+ --glass-wallpaper:url("assets/glass-aqua-mist-b5039b3c08b1.webp");
+ --glass-scene:linear-gradient(150deg,#fff9e878,#e5f4ed66 38%,#eaf1eace);
+ --glass-panel:rgba(247,252,248,.62);--glass-field:rgba(250,255,251,.68);--glass-edge:rgba(36,82,84,.26);
+ --glass-soft:rgba(255,255,255,.34);--glass-top:rgba(247,252,248,.46);--glass-nav:rgba(241,250,247,.83);
+ --glass-ready-bg:rgba(73,144,132,.16);--glass-accent:#326862;--glass-accent-to:#40776f;
+}
+:is(body[data-cafe-theme="glass-sea-dark"],#operations-root[data-palette="glass-sea-dark"],#admin-root[data-palette="glass-sea-dark"]) {
+ --glass-wallpaper:url("assets/glass-aqua-mist-b5039b3c08b1.webp");
+ --glass-scene:linear-gradient(160deg,#193b41ad,#153d4399 38%,#0f303be6);
+ --glass-panel:rgba(19,63,66,.64);--glass-field:rgba(17,50,54,.50);--glass-edge:rgba(242,253,247,.29);
+ --glass-soft:rgba(235,251,247,.12);--glass-top:rgba(20,59,64,.43);--glass-nav:rgba(14,44,48,.82);
+ --glass-ready-bg:rgba(150,221,211,.20);--glass-accent:#e4d0ae;--glass-accent-to:#ceb993;
+}
+:is(body[data-cafe-theme="glass-coast-light"],#operations-root[data-palette="glass-coast-light"],#admin-root[data-palette="glass-coast-light"]) {
+ --glass-wallpaper:url("assets/glass-coast-mist-7e7559924437.webp");
+ --glass-scene:linear-gradient(155deg,#e0f0f4a6,#e8f0e980 35%,#f4ece0de);
+ --glass-panel:rgba(250,253,252,.68);--glass-field:rgba(253,255,253,.72);--glass-edge:rgba(43,91,115,.27);
+ --glass-soft:rgba(255,255,255,.31);--glass-top:rgba(250,253,252,.43);--glass-nav:rgba(244,250,252,.83);
+ --glass-ready-bg:rgba(80,155,171,.15);--glass-accent:#376b86;--glass-accent-to:#42728b;
+}
+:is(body[data-cafe-theme="glass-coast-dark"],#operations-root[data-palette="glass-coast-dark"],#admin-root[data-palette="glass-coast-dark"]) {
+ --glass-wallpaper:url("assets/glass-coast-mist-7e7559924437.webp");
+ --glass-scene:linear-gradient(155deg,#274960c2,#294b6699 39%,#172e43e8);
+ --glass-panel:rgba(25,61,83,.68);--glass-field:rgba(21,48,69,.51);--glass-edge:rgba(237,249,255,.29);
+ --glass-soft:rgba(232,246,251,.11);--glass-top:rgba(25,61,83,.43);--glass-nav:rgba(26,52,73,.84);
+ --glass-ready-bg:rgba(152,198,219,.20);--glass-accent:#dfc8a4;--glass-accent-to:#ccb693;
 }
 :is(body[data-cafe-theme^="glass-"],#operations-root[data-palette^="glass-"],#admin-root[data-palette^="glass-"]) {
  --scene-wallpaper:var(--glass-wallpaper);--scene-overlay:var(--glass-scene);--scene-ground:var(--design-ground);
@@ -1319,13 +1348,17 @@ body[data-cafe-theme^="glass-"] #operation-dialog.printer-dialog {
  --printer-panel:var(--design-surface);--printer-field:var(--glass-field);--printer-text:var(--design-ink);
  --printer-line:var(--glass-edge);--printer-action:var(--scene-button-gradient);--printer-action-ink:var(--scene-button-ink);
 }
-body[data-cafe-theme="glass-aqua"] :is(#admin-root,#operations-root,#admin-dialog,#operation-dialog,.flow-overlay),body[data-cafe-theme="glass-aqua"] #admin-dialog input[type=date] {color-scheme:light!important}
-body[data-cafe-theme="glass-aqua"] #admin-dialog input[type=date]::-webkit-calendar-picker-indicator {filter:none!important}
+body:is([data-cafe-theme="glass-aqua"],[data-cafe-theme="glass-sea-light"],[data-cafe-theme="glass-coast-light"]) :is(#admin-root,#operations-root,#admin-dialog,#operation-dialog,.flow-overlay),body:is([data-cafe-theme="glass-aqua"],[data-cafe-theme="glass-sea-light"],[data-cafe-theme="glass-coast-light"]) #admin-dialog input[type=date] {color-scheme:light!important}
+body:is([data-cafe-theme="glass-aqua"],[data-cafe-theme="glass-sea-light"],[data-cafe-theme="glass-coast-light"]) #admin-dialog input[type=date]::-webkit-calendar-picker-indicator {filter:none!important}
 #operations-root .op-palettes button[data-palette="glass-pine"]{--sample-start:#52796cb8;--sample-end:#102f37f0;--sample-image:url("assets/glass-pine-mist-164b08efc173.webp");--sample-ink:#f6f8ef}
 #operations-root .op-palettes button[data-palette="glass-olive"]{--sample-start:#8989779c;--sample-end:#404537f1;--sample-image:url("assets/glass-olive-mist-255839514062.webp");--sample-ink:#fff9ee}
 #operations-root .op-palettes button[data-palette="glass-aqua"]{--sample-start:#f7f4e7d8;--sample-end:#e3efe8ec;--sample-image:url("assets/glass-aqua-mist-b5039b3c08b1.webp");--sample-ink:#173d3d}
 #operations-root .op-palettes button[data-palette="glass-wine"]{--sample-start:#a17b8898;--sample-end:#302c45ef;--sample-image:url("assets/glass-wine-mist-f8c591b1760f.webp");--sample-ink:#fff3f1}
 #operations-root .op-palettes button[data-palette="glass-rose"]{--sample-start:#a28e9d99;--sample-end:#3d414df1;--sample-image:url("assets/glass-rose-mist-4db15738df40.webp");--sample-ink:#fff7fa}
+#operations-root .op-palettes button[data-palette="glass-sea-light"]{--sample-start:#fff9e878;--sample-end:#eaf1eace;--sample-image:url("assets/glass-aqua-mist-b5039b3c08b1.webp");--sample-ink:#25484b}
+#operations-root .op-palettes button[data-palette="glass-sea-dark"]{--sample-start:#193b41ad;--sample-end:#0f303be6;--sample-image:url("assets/glass-aqua-mist-b5039b3c08b1.webp");--sample-ink:#fafcf6}
+#operations-root .op-palettes button[data-palette="glass-coast-light"]{--sample-start:#e0f0f4a6;--sample-end:#f4ece0de;--sample-image:url("assets/glass-coast-mist-7e7559924437.webp");--sample-ink:#26475d}
+#operations-root .op-palettes button[data-palette="glass-coast-dark"]{--sample-start:#274960c2;--sample-end:#172e43e8;--sample-image:url("assets/glass-coast-mist-7e7559924437.webp");--sample-ink:#fbf8ef}
 @media(max-width:480px){
  #operations-root[data-palette^="glass-"] .original-flow .tabs:has([data-wt]) {gap:4px!important;padding:3px!important}
  #operations-root[data-palette^="glass-"] .original-flow .tabs button[data-wt] {font-size:12px!important;min-height:44px!important}
@@ -1370,6 +1403,52 @@ body[data-cafe-theme^="glass-"] #save-notice[data-state=success] span {backgroun
 }
 #operations-root[data-palette^="glass-"] .original-flow .is-cooking .floor-toggle[aria-pressed=true] .floor-check {
  background:var(--design-secondary)!important;color:var(--design-frame)!important;
+}
+
+/* Sidebar and administrative chrome inherit the active palette, including
+   controls mounted dynamically by the PWA and the incoming request counter. */
+:is(#admin-root,#operations-root)[data-palette^="glass-"] .app-sidebar {
+ border-color:var(--glass-edge)!important;
+}
+:is(#admin-root,#operations-root)[data-palette^="glass-"] .app-sidebar :is(.app-sidebar-meta,.app-sidebar-name,.app-brand) {
+ color:var(--design-frameInk)!important;border-color:var(--glass-edge)!important;
+}
+:is(#admin-root,#operations-root)[data-palette^="glass-"] .app-sidebar .app-side-nav button[aria-current=page] span {
+ color:var(--scene-button-ink)!important;
+}
+#admin-root[data-palette^="glass-"] #admin-sidebar-exit-slot button,
+:is(#admin-root,#operations-root)[data-palette^="glass-"] .app-sidebar .app-sidebar-meta button,
+body[data-cafe-theme^="glass-"] #install-app {
+ background:var(--scene-soft-gradient)!important;
+ color:var(--design-frameInk)!important;
+ border:1px solid var(--glass-edge)!important;
+ box-shadow:inset 0 1px #ffffff20!important;
+}
+#admin-root[data-palette^="glass-"] :is(#admin-inbox-count,#admin-sidebar-count) {
+ background:var(--glass-field)!important;color:var(--design-ink)!important;
+ border:1px solid var(--glass-edge)!important;
+}
+#admin-root[data-palette^="glass-"] :is(.has-pending #admin-inbox-count,#admin-sidebar-count:not([hidden])) {
+ background:var(--scene-button-gradient)!important;color:var(--scene-button-ink)!important;
+}
+#admin-root[data-palette^="glass-"] #admin-inbox-toggle.has-pending {
+ border-color:var(--scene-button)!important;color:var(--design-ink)!important;
+}
+#admin-root[data-palette^="glass-"] :is(.pending-label,.inbox-message button) {
+ background:var(--scene-button-gradient)!important;color:var(--scene-button-ink)!important;
+ border-color:var(--glass-edge)!important;
+}
+#admin-root[data-palette^="glass-"] :is(.cafe-awaiting,.inbox-message,.admin-periods button) {
+ border-color:var(--glass-edge)!important;
+}
+#admin-root[data-palette^="glass-"] :is(.admin-header .muted,.admin-summary article span,.cafe-stat-card p) {
+ color:var(--design-muted)!important;
+}
+body[data-cafe-theme^="glass-"] :is(#admin-root,#operations-root,#admin-dialog,#operation-dialog) :is(input,button,select,textarea,a):focus-visible {
+ outline-color:var(--design-secondary)!important;
+}
+body[data-cafe-theme^="glass-"] :is(#admin-root,#operations-root,#admin-dialog,#operation-dialog) input:is([type=checkbox],[type=radio],[type=range]) {
+ accent-color:var(--glass-accent);
 }
 dialog .menu-editor {
   display: grid;
