@@ -37,6 +37,13 @@ await db.exec('create or replace function rp_private.require_admin() returns voi
 await db.exec(fs.readFileSync('supabase/migrations/20261216000300_cafe_features.sql','utf8'));
 await db.exec(fs.readFileSync('supabase/migrations/20261221000100_contact_privacy.sql','utf8'));
 const verify = require('node:assert/strict');
+const oldContact=(await db.query("select order_id,phone from rp_private.web_orders where id=$1",[r])).rows[0];
+await db.query("update rp_orders set comment=$1 where id=$2",['ОНЛАЙН ЗАКАЗ · '+oldContact.phone+'\nБез лука',oldContact.order_id]);
+await db.exec(fs.readFileSync('supabase/migrations/20261222000100_legacy_contact_privacy.sql','utf8'));
+verify.equal((await db.query("select comment from rp_orders where id=$1",[oldContact.order_id])).rows[0].comment,'ОНЛАЙН ЗАКАЗ\nБез лука');
+verify.equal((await db.query("select phone from rp_private.web_orders where id=$1",[r])).rows[0].phone,oldContact.phone);
+console.log('PASS legacy contact removed, note and private original preserved');
+
 const paymentAction=(op,extra={})=>db.query('select rp_private.staff_gateway($1,$2)',[op,{
  cafe_id:c,actor_id:body.actor_id,request_id:crypto.randomUUID(),kind:'payment',content_hash:'a'.repeat(64),...extra
 }]);
