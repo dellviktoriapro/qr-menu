@@ -1,0 +1,68 @@
+const {chromium}=require('playwright');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+// Isolate real generated screens from the remote database. Fixture state is read-only.
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  page.setDefaultTimeout(5000);
+  const errors=[],fixtures=new Map();
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',route=>{
+   const url=new URL(route.request().url()),name=decodeURI(url.pathname.slice(1));
+   if(url.origin!=='https://fixture.invalid')return route.abort();
+   if(fixtures.has(name))return route.fulfill({contentType:'application/javascript',body:fixtures.get(name)});
+   if(name==='app/')return route.fulfill({contentType:'text/html',body:fs.readFileSync('app/index.html','utf8').replace(/<script[\s\S]*?<\/script>/g,'')});
+   const file=path.resolve(name);
+   return file.startsWith(path.resolve('app')+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
+  });
+  const inject=async content=>{const name='app/fixture'+fixtures.size+'.js';fixtures.set(name,content);await page.addScriptTag({url:'https://fixture.invalid/'+name})};
+  const source=name=>fs.readFileSync('app/'+name+'.js','utf8');
+  await page.goto('https://fixture.invalid/app/');
+  await page.locator('main').evaluate(n=>n.ownerDocument.body.classList.remove('app-booting'));
+  if(process.env.QA_SHOTS)await page.screenshot({path:path.join(process.env.QA_SHOTS,'glass-live-login-390.png')});
+  for(const n of ['session-controls','menu-brand','menu-editor','save-notice','palettes','platform-chrome','admin-inbox','operations-core','staff-ui','full-state','flow-contract','flow-alerts','date-range','flow-ui','dialog-controls'])await page.addScriptTag({url:'https://fixture.invalid/app/'+n+'.js'});
+  await inject("const staffAccess={pending:()=>false},client={rpc:()=>({data:null,abortSignal:()=>Promise.resolve({data:null})})};");
+  await inject(source('admin').split('client.auth.getSession().then')[0].replace('return {start,show};','return {start,show,shell};'));
+  const replacement=`return {start,openAdmin,stop,example(role,design,screen){
+   cafe={id:'c',name:'Sun&Sea',role,display_name:'Марина',design,currency:'VND'};
+   cafes=[cafe];const now=new Date().toISOString(),me={id:'x',role,name:'Марина',active:true};
+   snapshot={cafe,me,staff_enabled:true,features:{kitchen:true,floor_marks:true},staff:[me],shifts:{x:true},
+      orders:[{id:'order',number:8,bill_id:'bill',check_id:'check',waiter_id:'x',status:'cooking',created_at:now,sent_at:now,
+      items:[{id:'line',quantity:1,station:'kitchen',name_snapshot:{ru:'Яйца пашот с лососем',vi:'Trứng cá hồi'},unit_price_minor:130000},{id:'drink',quantity:2,station:'bar',name_snapshot:{ru:'Айс-латте',vi:'Cà phê'},unit_price_minor:50000}]}],
+      menu:[],bills:[{id:'bill',table_id:null,status:'open',version:0,opened_at:now}],checks:[{id:'check',bill_id:'bill',label:'Общий счёт'}],tables:[],server_at:now};
+   staffData={me:'x',members:[me],role,settings:{},requests:[],audit:[],events:[],invites:[]};view=screen;shell();render();
+  }};`;
+  await inject(source('operations').replace('return {start,openAdmin,stop};',replacement));
+  const ids=['glass-pine','glass-olive','glass-aqua','glass-wine','glass-rose'];
+  assert.deepEqual(await page.evaluate(()=>THEMES.map(t=>t.id)),ids);
+  assert.equal(await page.evaluate(()=>resolveTheme('wine').id),'glass-wine');
+  for(const width of [320,390,1280]){
+   await page.setViewportSize({width,height:844});
+   for(const id of ids){
+    await page.evaluate(id=>{saveNotice.clear();operationsUi.example('waiter',id,'orders');},id);
+    await page.getByRole('button',{name:/В работе/}).click();
+    await page.locator('.original-flow .oc.v2').first().waitFor({state:'visible'});
+    assert.equal(await page.locator('#operations-root').getAttribute('data-palette'),id);
+    const size=await page.evaluate(()=>({screen:innerWidth,doc:document.documentElement.scrollWidth,card:document.querySelector('.original-flow .oc.v2')?.scrollWidth,inner:document.querySelector('.original-flow .oc.v2')?.clientWidth}));
+    assert(size.doc<=size.screen+1,JSON.stringify(size));if(size.card)assert(size.card<=size.inner+1,JSON.stringify(size));
+    const bg=await page.locator('#operations-root .app-workspace').evaluate(node=>getComputedStyle(node).backgroundImage);
+    assert(bg.includes(id+'-mist-'),bg.slice(0,150));
+    if(process.env.QA_SHOTS&&width===390)await page.screenshot({path:path.join(process.env.QA_SHOTS,id+'-live-orders.png')});
+   }
+   await page.evaluate(()=>{operationsUi.stop();adminUi.shell();document.querySelector('#admin-nav-appearance').click()});
+   for(const id of ids){
+    await page.locator('.theme-choices button[value="'+id+'"]').click();
+    assert.equal(await page.locator('#admin-root').getAttribute('data-palette'),id);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   }
+   await page.evaluate(()=>saveNotice.clear());
+   if(process.env.QA_SHOTS)await page.screenshot({path:path.join(process.env.QA_SHOTS,'glass-live-admin-'+width+'.png')});
+   await page.evaluate(()=>{operationsUi.example('owner','glass-aqua','appearance')});
+   assert.equal(await page.locator('.op-palettes button[data-palette]').count(),5);
+   assert(await page.locator('.op-palettes button[data-palette=glass-aqua]').getAttribute('aria-pressed')==='true');
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS glass themes, legacy mapping, staff and admin palette picker at 320/390/1280');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

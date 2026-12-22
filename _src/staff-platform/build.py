@@ -23,13 +23,16 @@ shutil.copyfile(here/'design-finish.css',out/'design-finish.css')
 from PIL import Image
 from io import BytesIO
 (out/'assets').mkdir(exist_ok=True)
-finish=(here/'design-finish.css').read_text(encoding='utf-8')+'\n'+(here/'cafe-themes.css').read_text(encoding='utf-8')
+finish=(here/'design-finish.css').read_text(encoding='utf-8')+'\n'+(here/'cafe-themes.css').read_text(encoding='utf-8')+'\n'+(here/'glass-themes.css').read_text(encoding='utf-8')
 for asset in (here/'assets').iterdir():
-    if asset.name.endswith('-mist.png'):
-        encoded=BytesIO()
-        with Image.open(asset) as picture:
-            picture.save(encoded,format='WEBP',quality=85,method=6)
-        data=encoded.getvalue()
+    if asset.name.endswith(('-mist.png','-mist.webp')):
+        if asset.suffix == '.webp':
+            data=asset.read_bytes()
+        else:
+            encoded=BytesIO()
+            with Image.open(asset) as picture:
+                picture.save(encoded,format='WEBP',quality=85,method=6)
+            data=encoded.getvalue()
         name=asset.stem+'-'+hashlib.sha256(data).hexdigest()[:12]+'.webp'
         (out/'assets'/name).write_bytes(data)
         finish=finish.replace('assets/'+asset.name,'assets/'+name)
