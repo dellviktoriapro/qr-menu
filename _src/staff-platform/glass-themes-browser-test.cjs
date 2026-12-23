@@ -34,10 +34,11 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    staffData={me:'x',members:[me],role,settings:{},requests:[],audit:[],events:[],invites:[]};view=screen;shell();render();
   }};`;
   await inject(source('operations').replace('return {start,openAdmin,stop};',replacement));
-  const ids=['glass-pine','glass-olive','glass-aqua','glass-wine','glass-rose','glass-sea-light','glass-coast-light','glass-coast-dark'];
+  const ids=['glass-pine','glass-aqua','glass-wine','glass-rose','glass-sea-light','glass-coast-light','glass-coast-dark'];
   assert.deepEqual(await page.evaluate(()=>THEMES.map(t=>t.id)),ids);
   assert.equal(await page.evaluate(()=>resolveTheme('wine').id),'glass-wine');
   assert.equal(await page.evaluate(()=>resolveTheme('glass-sea-dark').id),'glass-coast-dark');
+  assert.equal(await page.evaluate(()=>resolveTheme('glass-olive').id),'glass-pine');
   for(const width of [320,390,1280]){
    await page.setViewportSize({width,height:844});
    for(const id of ids){
@@ -48,8 +49,10 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
     const size=await page.evaluate(()=>({screen:innerWidth,doc:document.documentElement.scrollWidth,card:document.querySelector('.original-flow .oc.v2')?.scrollWidth,inner:document.querySelector('.original-flow .oc.v2')?.clientWidth}));
     assert(size.doc<=size.screen+1,JSON.stringify(size));if(size.card)assert(size.card<=size.inner+1,JSON.stringify(size));
     const bg=await page.locator('#operations-root .app-workspace').evaluate(node=>getComputedStyle(node).backgroundImage);
-    const artwork=id.startsWith('glass-sea-')?'glass-aqua':id.startsWith('glass-coast-')?'glass-coast':null;
+    const artwork=id==='glass-pine'?'glass-pine':id.startsWith('glass-sea-')?'glass-aqua':id.startsWith('glass-coast-')?'glass-coast':null;
     assert(artwork?bg.includes(artwork+'-mist-'):!bg.includes('url('),bg.slice(0,150));
+    assert.equal(await page.locator('#operations-root .op-header').evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(0, 0, 0, 0)');
+    assert.equal(await page.locator('#operations-root .op-header').evaluate(n=>getComputedStyle(n).backgroundImage),'none');
     if(process.env.QA_SHOTS&&width===390)await page.screenshot({path:path.join(process.env.QA_SHOTS,id+'-live-orders.png')});
     await page.evaluate(id=>operationsUi.example('owner',id,'orders'),id);
     if(width<761)await page.locator('#operations-root .app-menu-toggle').click();
@@ -86,6 +89,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    for(const id of ids){
     await page.locator('.theme-choices button[value="'+id+'"]').click();
     assert.equal(await page.locator('#admin-root').getAttribute('data-palette'),id);
+    assert.equal(await page.locator('#admin-root .admin-header').evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(0, 0, 0, 0)');
+    assert.equal(await page.locator('#admin-root .admin-header').evaluate(n=>getComputedStyle(n).backgroundImage),'none');
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     const controls=await page.evaluate(()=>{
      const root=document.querySelector('#admin-root'),css=getComputedStyle(root);

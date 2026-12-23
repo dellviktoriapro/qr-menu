@@ -57,7 +57,7 @@
  overflow:hidden;white-space:normal;overflow-wrap:anywhere;
 }
 #operations-root .original-staff .staff-member-name strong {font-weight:700}
-#operations-root .original-staff .staff-member-phone dd {font-variant-numeric:tabular-nums;white-space:nowrap}
+#operations-root .original-staff .staff-member-phone dd {font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
 #operations-root .original-staff :is(.staff-member-name,.staff-member-role) dd {
  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:normal;word-break:normal;
 }
@@ -104,6 +104,7 @@
  #operations-root .original-staff .staff-member dl {grid-template-columns:minmax(0,1.05fr) 98px minmax(0,1.18fr) minmax(58px,.95fr);gap:6px}
  #operations-root .original-staff .staff-member dt {font-size:11px}
  #operations-root .original-staff .staff-member dd {font-size:11.5px}
+ #operations-root .original-staff .staff-member-phone dd {letter-spacing:-.15px}
  #operations-root .original-staff .staff-more summary {width:36px;min-height:44px;height:44px}
 }
 @media(max-width:350px){
@@ -112,6 +113,7 @@
  #operations-root .original-staff .staff-member dl {grid-template-columns:minmax(49px,1fr) 86px minmax(52px,1.08fr) 51px;gap:3px}
  #operations-root .original-staff .staff-member dt {font-size:9.5px}
  #operations-root .original-staff .staff-member dd {font-size:10.5px}
+ #operations-root .original-staff .staff-member-phone dd {font-size:10px;letter-spacing:-.15px}
  #operations-root .original-staff .staff-member-status dd {font-size:10px}
  #operations-root .original-staff .staff-more summary {width:32px}
  #operations-root .original-staff .staff-member-status:has(.is-shift) dt::after {width:4px;height:4px;margin-left:2px}

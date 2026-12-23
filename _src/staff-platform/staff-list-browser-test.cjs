@@ -34,6 +34,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    await page.setViewportSize({width,height:844});
    for(const theme of ['glass-aqua','glass-wine','glass-coast-light']){
     await page.evaluate(theme=>{staffPalette(theme);drawStaff()},theme);
+    await page.evaluate(()=>document.fonts.ready);
     const rows=page.locator('.staff-member');assert.equal(await rows.count(),6);
     await rows.first().scrollIntoViewIfNeeded();
     const layout=await page.evaluate(()=>[...document.querySelectorAll('.staff-member')].map(row=>{

@@ -270,7 +270,8 @@ body.admin-mode {background:var(--design-ground)!important;color:var(--design-in
 #admin-root[data-palette] .app-sidebar :is(.app-sidebar-name,.app-brand,button,small,strong,span) {color:var(--design-frameInk)!important}
 #admin-root[data-palette] .app-sidebar button {background:transparent!important}
 #admin-root[data-palette] .app-sidebar button[aria-current=page] {background:var(--scene-nav-gradient)!important;box-shadow:inset 3px 0 var(--design-signal)!important}
-#admin-root[data-palette] :is(.admin-header,.cafe-card,.admin-inbox,.cafe-stat-card,.admin-summary article,#admin-totals article,#admin-stats-cafes .cafe-stat-card) {
+#admin-root[data-palette] .admin-header,
+#admin-root[data-palette] :is(.cafe-card,.admin-inbox,.cafe-stat-card,.admin-summary article,#admin-totals article,#admin-stats-cafes .cafe-stat-card) {
   background:linear-gradient(140deg,var(--card-light),var(--card-shade))!important;
   color:var(--design-ink)!important;border-color:var(--scene-line)!important;box-shadow:0 6px 20px var(--scene-shadow)!important
 }
