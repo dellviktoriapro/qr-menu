@@ -40,7 +40,16 @@ jobs:
         run: |
           npx --no-install cap sync android
           cd android
-          bash gradlew :app:assembleDebug --no-daemon
+          bash gradlew :app:assembleRelease --no-daemon
+          tools_dir=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -1)
+          "$tools_dir" -c -P 16 -v 4 app/build/outputs/apk/release/app-release-unsigned.apk
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-unsigned
+          path: _src/mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 5
       - if: runner.os == 'macOS'
         run: |
           npx --no-install cap sync ios

@@ -14,7 +14,7 @@
   render(host){
    const section=document.createElement('section');
    const title=document.createElement('h3');title.textContent='Уведомления';
-   const status=document.createElement('p');status.textContent='В этой тестовой версии уведомления ещё не подключены. Используйте рабочее веб-приложение.';
+   const status=document.createElement('p');status.textContent='Уведомления о заказах доступны в веб-приложении.';
    section.append(title,status);host.append(section);
   },
   async disableAll(){},
