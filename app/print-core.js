@@ -2,6 +2,12 @@
 // Exactly one transport owns a receipt. In particular a timeout is never a
 // reason to print the same job via a second route.
 window.receiptPrinter=(()=>{
+ // Safari and the native app keep their existing routes. Only the iPhone
+ // print container registers this reply-capable WebKit handler.
+ const phone=window.webkit?.messageHandlers?.cafeThermalV1;
+ if(!window.restaurantNative && typeof phone?.postMessage==='function'){
+  window.restaurantNative={printing:true,sendReceipt:job=>phone.postMessage(job)};
+ }
  const device=()=>window.restaurantNative?.printing===true;
  const labels={
   sent:['Данные переданы принтеру','Đã gửi dữ liệu đến máy in'],

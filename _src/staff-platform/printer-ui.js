@@ -20,6 +20,11 @@ window.lanPrinterUi={async open({cafe,dialog,esc,status}){
    hint.textContent=active?(online?'Приёмник недавно был на связи. Проверьте контрольный лист.':'Включите приём на Android или компьютере и снова откройте настройки.'):'Печать через системное окно телефона';
   }
  }
+ if(window.webkit?.messageHandlers?.cafeThermalV1){
+  const iphone=document.createElement('p');
+  iphone.textContent='Печать с iPhone · Wi-Fi кафе · порт 9100. При первом запросе разрешите доступ к локальной сети. Проверьте оба контрольных листа до включения печати.';
+  section.before(iphone);
+ }
  section.append(hint);
  section.addEventListener('change',explain);
  explain();
@@ -36,6 +41,10 @@ window.lanPrinterUi={async open({cafe,dialog,esc,status}){
    const saved=await rpc('rp_lan_printers',{c:cafe.id,b:null});
    const printer=saved.routes.find(route=>route.purpose===button.dataset.test);
    if(!printer?.host){message.textContent='Сохраните адрес выбранного принтера.';return}
+   if(window.webkit?.messageHandlers?.cafeThermalV1 && printer.port!==9100){
+    message.textContent='CafePrint использует порт 9100. Сверьте порт с настройками принтера.';
+    return;
+   }
    message.textContent='Отправляем контрольный лист…';
    const state=await window.receiptPrinter.test(printer,button.dataset.test).catch(()=>'failed');
    message.textContent=state==='sent'?'Контрольный лист передан. Проверьте бумагу.':state==='uncertain'?'Проверьте бумагу. Подтверждения передачи нет.':'Проверьте доступ к локальной сети, Wi-Fi и адрес принтера.';

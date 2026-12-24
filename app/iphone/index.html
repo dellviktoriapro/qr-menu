@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#142f2c">
+<title>CafePrint · Печать с iPhone</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;color:#fff9e8;background:radial-gradient(ellipse at 100% 0%,#51685a,transparent 58%),linear-gradient(160deg,#1a413e,#102624);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(100%,530px);padding:clamp(18px,5vw,28px);margin:auto;padding-top:max(28px,env(safe-area-inset-top));padding-bottom:max(35px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;font-weight:650;color:#f1daab;font-size:19px}
+h1{font:normal clamp(29px,8vw,39px)/1.14 Georgia,serif;margin:24px 0 8px;letter-spacing:-.6px;text-wrap:balance}
+p{color:#dce8e2;margin:8px 0 12px}
+section{margin:14px 0;padding:18px;border-radius:18px;border:1px solid #fff3;background:linear-gradient(145deg,#ffffff12,#f1fffa06);box-shadow:0 10px 24px #0b232123,inset 0 1px #fffae617}
+h2{font-size:18px;line-height:1.25;margin:0}
+a{color:#f7e1b3;text-underline-offset:4px}
+.btn{display:flex;align-items:center;justify-content:center;padding:12px;font-weight:650;min-height:48px;border-radius:13px;margin-top:14px;background:linear-gradient(130deg,#fbe3b8,#dabc85);color:#213831;text-decoration:none;box-shadow:inset 0 1px #fffc,0 5px 9px #071f203d}
+.secondary{background:#d9fff012;color:#fffbee;border:1px solid #ffffff42;box-shadow:inset 0 1px #fff2}
+details{border-bottom:1px solid #fffae429;padding:13px 0}
+summary{cursor:pointer;font-weight:600;line-height:1.45}
+footer{font-size:14px;margin-top:20px;color:#c3d5ca}
+</style>
+</head>
+<body>
+<main>
+<header><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V4h16v6M8 23H4V10h24v13h-4M8 18h16v10H8zM22 14h2M12 22h8"/></svg>CafePrint</header>
+<h1>Печать с iPhone</h1>
+<p>Откройте эту страницу в Safari. Понадобятся iOS 17 или новее и доступ к Wi-Fi кафе.</p>
+<section>
+<h2>1. Установите Scripting</h2>
+<p>Это приложение из App Store связывает кабинет с принтерами по сети кафе.</p>
+<a class="btn secondary" href="https://apps.apple.com/app/id6479691128">Открыть App Store ↗</a>
+</section>
+<section>
+<h2>2. Добавьте CafePrint</h2>
+<p>Вернитесь сюда после установки Scripting. Откройте ссылку и подтвердите импорт CafePrint один раз.</p>
+<a class="btn" href="scripting://import_scripts?urls=%5B%22https%3A%2F%2Fdellviktoriapro.github.io%2Fqr-menu%2Fapp%2Fiphone%2FCafePrint.scripting%22%5D">Добавить CafePrint</a>
+</section>
+<section>
+<h2>3. Откройте заказы</h2>
+<p>Войдите в кабинет под своим номером. В следующий раз открывайте CafePrint в Scripting.</p>
+<a class="btn secondary" href="scripting://run_single/CafePrint">Запустить CafePrint</a>
+</section>
+<details>
+<summary>Как проверить печать</summary>
+<p>Подключите iPhone к Wi-Fi кафе с доступом в интернет. В кабинете владельца откройте «Сотрудники» → «Настройки принтера». Убедитесь, что видна строка «Печать с iPhone».</p>
+<p>Сверьте адрес каждого принтера с его самотестом. Для R83M с лентой 80 мм выберите 80 мм. Сохраните адреса и порт 9100, если он настроен на принтере. Для первой проверки включать рабочую печать не требуется.</p>
+<p>Нажмите «Проверить кухню с телефона», разрешите доступ к локальной сети и дождитесь контрольного листа. Повторите проверку для зала кнопкой «Проверить чек с телефона». Сверьте, куда вышли листы, и проверьте вьетнамский текст.</p>
+<p>После успешной проверки включите оба направления и сохраните. «Принять» отправляет на кухню только блюда. «Выставить счёт» закрывает заказ и отправляет полный чек. При обрыве связи проверьте бумагу и статус задания.</p>
+</details>
+<details>
+<summary>Если ссылка не открывается</summary>
+<p>В Safari <a download href="CafePrint.scripting">скачайте файл CafePrint</a>. В разделе «Загрузки» выберите файл, затем «Поделиться» → Scripting. После импорта запустите CafePrint внутри Scripting.</p>
+<p>Если контрольный лист не вышел, проверьте доступ Scripting к локальной сети в настройках iPhone, подключение к сети кафе и порт принтера. В гостевой сети устройства могут быть изолированы друг от друга.</p>
+</details>
+<footer>Версия 1.0 для проверки в кафе · <a href="https://github.com/dellviktoriapro/qr-menu/tree/main/_src/mobile/iphone">Код модуля</a><p>Кабинет открывается внутри стороннего приложения Scripting. Обычная вкладка Safari использует другой способ печати.</p></footer>
+</main>
+</body>
+</html>

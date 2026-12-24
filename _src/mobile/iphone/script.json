@@ -1,0 +1,8 @@
+{
+  "name": "CafePrint",
+  "icon": "printer",
+  "color": "#276659",
+  "version": "1.0.0",
+  "runInApp": true,
+  "description": "Кабинет ресторана и печать кухни и счёта с iPhone по Wi-Fi кафе. Сетевые принтеры ESC/POS, порт 9100."
+}

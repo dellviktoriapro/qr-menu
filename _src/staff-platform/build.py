@@ -1,6 +1,7 @@
 """Build staff assets and connect published guest menus to the shared modules."""
 from pathlib import Path
 import shutil
+import zipfile
 import hashlib
 import re
 here=Path(__file__).resolve().parent
@@ -82,6 +83,14 @@ shutil.copytree(here/'icons',out/'icons',dirs_exist_ok=True)
 receipt=(here/'printer-bridge/receipt.cjs').read_text(encoding='utf8')
 (out/'thermal-receipt.js').write_text('(function(){\n'+receipt+'\n})();\n',encoding='utf8')
 shutil.copyfile(here/'print-core.js',out/'print-core.js')
+# The iPhone import uses Scripting's standard two-file ZIP layout.
+iphone=here.parent/'mobile'/'iphone'
+(out/'iphone').mkdir(exist_ok=True)
+shutil.copyfile(iphone/'install.html',out/'iphone/index.html')
+with zipfile.ZipFile(out/'iphone/CafePrint.scripting','w') as archive:
+    for filename in ('script.json','index.tsx'):
+        archive.writestr(zipfile.ZipInfo(filename), (iphone/filename).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+
 # Every published script and stylesheet gets its content hash. Browser caches
 # must not keep an older waiter screen when the app's HTML changes.
 def versioned(match):
@@ -123,7 +132,6 @@ html=re.sub(pattern,'',html)
 public_menu.write_text(html.replace('</body>',entry+'</body>'),encoding='utf-8')
 
 # Source-only bridge bundle: no pairing tokens or local configuration.
-import zipfile
 with zipfile.ZipFile(out/'print-bridge.zip','w',zipfile.ZIP_DEFLATED) as bundle:
     for filename in ['package.json','package-lock.json','START-WINDOWS.cmd','bridge.cjs','receipt.cjs','numbers.json','config.example.json','README.txt']:
         bundle.write(here/'printer-bridge'/filename,filename)
