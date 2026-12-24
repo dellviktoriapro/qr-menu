@@ -20,7 +20,7 @@ final class PrinterController: CAPBridgeViewController {
 public final class CafePrinter: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "CafePrinter"
     public let jsName = "CafePrinter"
-    public let pluginMethods = [CAPPluginMethod(name: "send", returnType: CAPPluginReturnPromise)]
+    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "send", returnType: CAPPluginReturnPromise)]
     private let queue = DispatchQueue(label: "restaurant.receipts")
 
     private func lanAddress(_ string: String) -> IPv4Address? {
