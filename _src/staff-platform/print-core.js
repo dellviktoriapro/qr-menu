@@ -110,10 +110,10 @@ window.receiptPrinter=(()=>{
   if(e?.code==='PGRST202')return vi?'Cần cập nhật máy chủ in.':'Требуется обновление сервера печати.';
   if(msg.includes('NATIVE_DRIVER_MISSING'))return vi?'Hãy cập nhật ứng dụng.':'Обновите мобильную сборку для сетевой печати.';
   if(msg.includes('INVALID_LAN_TARGET'))return vi?'Kiểm tra địa chỉ và cổng máy in.':'Проверьте адрес и порт сетевого принтера.';
-  if(msg.includes('BRIDGE_OFFLINE'))return vi?'Cầu nối in ngoại tuyến. Hãy mở phiên bản mới trên máy tính.':'Запустите обновлённый мост печати на компьютере кафе. Счёт остался открытым.';
+  if(msg.includes('BRIDGE_OFFLINE'))return vi?'Kiểm tra kết nối in trên Android hoặc máy tính tại quán.':'Нет связи с принтерами. Проверьте, открыт ли приём печати на Android или компьютере кафе.';
   if(msg.includes('ENABLE_RECEIPT_PRINTER'))return vi?'Bật máy in hóa đơn trong phần cài đặt.':'Включите принтер чеков в настройках кафе.';
   if(/BILL_NOT_OPEN|VERSION_CONFLICT|SPLIT_MISMATCH|ROLE_DENIED|BILL_NOT_ASSIGNED/.test(msg))return vi?'Kiểm tra quyền và tải lại hóa đơn.':'Обновите заказ и проверьте состав счёта и права доступа.';
   return vi?'Chưa xác nhận. Thử lại với cùng mã yêu cầu.':'Сервер не подтвердил результат. Повторите этой же кнопкой. Номер запроса сохранён.';
  }
- return {issue,accept,device,test,problem};
+ return {issue,accept,device,test,problem,send};
 })();

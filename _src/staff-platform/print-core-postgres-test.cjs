@@ -122,12 +122,34 @@ let fixtures=fs.readFileSync('_src/staff-platform/owner-report-test.sql','utf8')
  await db.query("insert into public.rp_orders(id,cafe_id,bill_id,check_id,waiter_id,waiter_name_snapshot,status,request_id,number) select $1,cafe_id,bill_id,check_id,waiter_id,waiter_name_snapshot,'accepted',gen_random_uuid(),2 from public.rp_orders where id=$2",[second,order]);
  await db.query("insert into public.rp_order_items(cafe_id,order_id,name_snapshot,station,quantity,unit_price_minor) values($1,$2,'{}','kitchen',3,22222)",[c,second]);
  const nextRequest=crypto.randomUUID();
- const more=async()=> (await row("select public.rp_accept_and_print($1,$2,'send',$3,true) result",[c,nextRequest,{order_id:second,version:0}])).result;
- const extra=(await more()).print_jobs;
+ const more=async(direct=true)=> (await row("select public.rp_accept_and_print($1,$2,'send',$3,$4) result",[c,nextRequest,{order_id:second,version:0},direct])).result;
+ // Safari delegates this round to the paired phone. Use anon, just like the
+ // receiver after the owner signs out. No second device may claim a copy.
+ const extra=(await more(false)).print_jobs;
  assert.equal(extra.length,1);
- assert.equal(extra[0].payload.items.length,1);
- assert.equal(extra[0].payload.items[0].qty,3);
- assert.equal((await more()).print_jobs[0].mode,'existing');
+ assert.equal(extra[0].mode,'bridge');
+ assert.equal((await more(false)).print_jobs[0].mode,'existing');
+ const station=require('../mobile/phone-station.js');
+ await db.exec('set role anon');
+ try{
+  const sent=[];
+  const receiver=station({
+   active:()=>true,
+   report:()=>{},
+   send:async job=>{sent.push(job);return 'sent'},
+   async rpc(name,args){
+    if(name==='rp_core_poll')return poll(token);
+    assert.equal(name,'rp_print_bridge_ack');
+    await db.query('select public.rp_print_bridge_ack($1,$2,$3,$4)',[token,args.i,args.l,args.s]);
+   }
+  });
+  try{await receiver.start();await receiver.start()}finally{receiver.stop()}
+  assert.equal(sent.length,1);
+  assert.equal(sent[0].purpose,'kitchen');
+  assert.equal(sent[0].payload.items.length,1);
+  assert.equal(sent[0].payload.items[0].qty,3);
+ }finally{await db.exec('reset role')}
+ assert.equal(await status(extra[0]),'sent');
  assert.equal((await row("select status from public.rp_orders where id=$1",[second])).status,'cooking');
  assert.equal((await row("select status from public.rp_bills where id=$1",[bill])).status,'open');
  await db.query("update public.rp_order_items set station='bar' where order_id=$1",[order]);

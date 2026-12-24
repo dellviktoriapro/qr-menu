@@ -22,10 +22,10 @@ function prepare(source,dest){
   if(!/^(?:https?:|#|data:)/.test(match[1]))copy(match[1]);
  }
  html=html.replace('</head>','<link rel="stylesheet" href="native-shell.css"></head>');
- html=html.replace('<script src="supabase-client.js','<script src="native-shell.js"></script><script src="supabase-client.js');
+ html=html.replace('<script src="supabase-client.js','<script src="native-shell.js"></script><script src="phone-station.js"></script><script src="supabase-client.js');
  fs.mkdirSync(dest,{recursive:true});
  fs.writeFileSync(path.join(dest,'index.html'),html);
- for(const file of ['native-shell.js','native-shell.css'])fs.copyFileSync(path.join(__dirname,file),path.join(dest,file));
+ for(const file of ['native-shell.js','native-shell.css','phone-station.js'])fs.copyFileSync(path.join(__dirname,file),path.join(dest,file));
  return [...seen];
 }
 if(require.main===module){const files=prepare(path.resolve(__dirname,'../../app'),path.join(__dirname,'www'));console.log('Prepared bundled app:',files.length,'assets');}

@@ -4,7 +4,7 @@
  const bridge=window.Capacitor;
  const printing=!!bridge?.isPluginAvailable?.('CafePrinter');
  window.restaurantNative={
-  version:'0.2.0',printing,push:false,
+  version:'0.2.1',printing,push:false,
   sendReceipt(job){
    if(!printing)throw Error('PRINT_PLUGIN_MISSING');
    return bridge.nativePromise('CafePrinter','send',job);

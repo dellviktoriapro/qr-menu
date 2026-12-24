@@ -27,6 +27,18 @@ public class CafePrinter extends Plugin {
     private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
 
     @PluginMethod
+    public void keepAwake(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if (Boolean.TRUE.equals(call.getBoolean("active"))) {
+                getActivity().getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } else {
+                getActivity().getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
     public void send(PluginCall call) {
         if (Build.VERSION.SDK_INT >= 37 && getPermissionState("lan") != PermissionState.GRANTED) {
             requestPermissionForAlias("lan",call,"permitted");

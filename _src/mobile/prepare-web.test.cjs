@@ -11,6 +11,8 @@ test('bundles existing app locally, without browser push, service worker or brid
   assert(!files.includes('print-bridge.zip'));assert(!files.includes('pwa.js'));assert(!files.includes('push-ui.js'));
   assert(html.indexOf('native-shell.js')<html.indexOf('supabase-client.js'));
   assert(!html.includes('rel="manifest"'));
+  assert(html.includes('phone-station.js'));
+  assert(fs.existsSync(path.join(dest,'phone-station.js')));
   const config=require('./capacitor.config.json');assert(!config.server.url);assert(!config.server.allowNavigation);
  }finally{fs.rmSync(dest,{recursive:true,force:true});}
 });
