@@ -1,0 +1,47 @@
+name: Mobile printing builds
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '_src/mobile/**'
+      - '_src/staff-platform/print-core.js'
+      - '_src/staff-platform/printer-bridge/receipt.cjs'
+      - '.github/workflows/mobile-build.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: _src/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-fund
+      - run: npm test
+      - run: npm run prepare:web
+      - if: runner.os == 'Linux'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - if: runner.os == 'Linux'
+        run: |
+          npx --no-install cap sync android
+          cd android
+          bash gradlew :app:assembleDebug --no-daemon
+      - if: runner.os == 'macOS'
+        run: |
+          npx --no-install cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS' -configuration Debug CODE_SIGNING_ALLOWED=NO build

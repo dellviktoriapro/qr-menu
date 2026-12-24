@@ -5,6 +5,7 @@ test('bundles existing app locally, without browser push, service worker or brid
  const dest=fs.mkdtempSync(path.join(os.tmpdir(),'restaurant-mobile-'));
  try{
   const files=prepare(path.resolve(__dirname,'../../app'),dest),html=fs.readFileSync(path.join(dest,'index.html'),'utf8');
+  assert(files.includes('thermal-receipt.js'));assert(files.includes('print-core.js'));
   assert(files.includes('login.js'));assert(files.includes('flow-ui.js'));
   assert(files.some(f=>f.endsWith('.webp')));assert(files.some(f=>f.endsWith('.woff2')));
   assert(!files.includes('print-bridge.zip'));assert(!files.includes('pwa.js'));assert(!files.includes('push-ui.js'));

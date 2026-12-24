@@ -181,7 +181,6 @@ const printReceipt=async(id,checks)=>{
  await Promise.all(Array.from(doc.querySelectorAll('section'),page=>addReceiptCodes(page,codes)));
  frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),60000);
 };
-el.querySelectorAll('[data-print-bill]').forEach(button=>button.onclick=()=>printReceipt(button.dataset.printBill));
 '''+(HERE/'bill-split.js').read_text(encoding='utf8')+r'''
 const showBillPreview=previewBill;
 el.querySelectorAll('.oc [data-a="bill"]').forEach(button=>button.onclick=()=>showBillPreview(button.dataset.id));

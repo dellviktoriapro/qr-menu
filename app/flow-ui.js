@@ -414,7 +414,6 @@ const printReceipt=async(id,checks)=>{
  await Promise.all(Array.from(doc.querySelectorAll('section'),page=>addReceiptCodes(page,codes)));
  frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),60000);
 };
-el.querySelectorAll('[data-print-bill]').forEach(button=>button.onclick=()=>printReceipt(button.dataset.printBill));
 // Included inside renderFlow by build-flow.py. Keep historical line IDs across reorders.
 function receiptGroups(orders, checks) {
   const lines = new Map(orders.flatMap(o => o.items.map(i => [i.id, i])));
@@ -507,7 +506,8 @@ function previewBill(id, checks) {
   $('sheet').hidden = false;
   panel.scrollTop = 0;
   const footer = panel.querySelector('[data-receipt-footer]');
-  receiptCodes(orders).then(codes=>footer.isConnected && addReceiptCodes(footer,codes));
+  const qr=receiptCodes(orders);
+  qr.then(codes=>footer.isConnected && addReceiptCodes(footer,codes));
   if(orders.reduce((total,o)=>total+(o.items||[]).reduce((n,i)=>n+i.qty,0),0)<2)panel.querySelector('#split-start').hidden=true;
   panel.querySelector('#split-start').onclick = () => splitEditor(bill, orders, checks);
   if (features.split===false) panel.querySelector('#split-start').hidden=true;
@@ -520,17 +520,17 @@ function previewBill(id, checks) {
     try {
       const body = {bill_id:id,version:bill.version};
       if (checks) body.split_checks = checks;
-      if (!bill.closed && options.onIssueBill && !await options.onIssueBill(body,r)) {
-        const error=panel.querySelector('#issue-error');
-        error.textContent=ru?'Сервер не подтвердил закрытие. Обновите заказ и проверьте состав счёта.':'Chưa xác nhận đóng hóa đơn. Vui lòng kiểm tra lại.';
-        error.hidden=false;
-        return;
-      }
-      const mode = options.onPrintReceipt ? await options.onPrintReceipt(id,r) : 'browser';
+      const result=bill.closed || !options.onIssueBill ? 'browser' : await options.onIssueBill(body,r,await qr);
+      if(!result)throw Error('ISSUE_UNCONFIRMED');
+      const mode=options.onPrintReceipt ? await options.onPrintReceipt(id,r) : result===true?'browser':result;
       if (mode===false) return;
       if (mode==='browser') await printReceipt(id, checks);
       closeEditor();
       options.onRender();
+    } catch(e) {
+      const error=panel.querySelector('#issue-error');
+      error.textContent=globalThis.receiptPrinter?.problem(e,!ru) || (ru?'Проверьте заказ и соединение.':'Vui lòng kiểm tra kết nối.');
+      error.hidden=false;
     } finally { buttons.forEach(b=>b.disabled=false); }
   };
 }

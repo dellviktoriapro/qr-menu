@@ -78,6 +78,10 @@ shutil.copyfile(here/'flow-alerts.js',out/'flow-alerts.js')
 for name in ['manifest.webmanifest','sw.js','pwa.js']:shutil.copyfile(here/name,out/name)
 shutil.copytree(here/'icons',out/'icons',dirs_exist_ok=True)
 
+# Both transports use the same receipt layout. Keep Node-only exports scoped.
+receipt=(here/'printer-bridge/receipt.cjs').read_text(encoding='utf8')
+(out/'thermal-receipt.js').write_text('(function(){\n'+receipt+'\n})();\n',encoding='utf8')
+shutil.copyfile(here/'print-core.js',out/'print-core.js')
 # Every published script and stylesheet gets its content hash. Browser caches
 # must not keep an older waiter screen when the app's HTML changes.
 def versioned(match):

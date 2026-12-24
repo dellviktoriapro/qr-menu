@@ -18,6 +18,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
   await page.goto('https://fixture.invalid/');
   for(const name of ['admin','fonts','operations','platform-shell','report','staff','guest-incoming','flow','design-finish'])await page.addStyleTag({path:'app/'+name+'.css'});
   for(const name of ['palettes','operations-core','full-state','flow-contract','date-range','flow-ui','dialog-controls'])await page.addScriptTag({path:'app/'+name+'.js'});
+  for(const name of ['thermal-receipt','print-core'])await page.addScriptTag({path:'app/'+name+'.js'});
   const palette=require('node:fs').readFileSync('app/operations.js','utf8').split('\n').find(l=>l.includes('function applyPalette()'));
   await page.addScriptTag({content:`{const core=operationsCore,snapshot={cafe:{design:innerWidth===390?'pine':innerWidth===320?'wine':'atelier'}};${palette}
 applyPalette()}`});
@@ -31,7 +32,15 @@ applyPalette()}`});
      const base='https://vppgtrbewgqigfinknex.supabase.co/storage/v1/object/sign/restaurant-qr/c/';
      return {cafe_id:'c',members:[{...me,tip_url:innerWidth===320?'':base+'tip'}],settings:{payment_url:base+'pay'}};
     },
-    onIssueBill:async body=>{window.sent=body;return !!window.retry},
+    onIssueBill:async(body,r,codes)=>{
+     window.sent=body;
+     if(!window.retry)return false;
+     return receiptPrinter.issue({rpc:async(name,params)=>{
+       if(name!=='rp_issue_and_print')throw Error('UNEXPECTED_TRANSPORT');
+       window.receiptRequest=params;
+       return {mode:'browser'};
+     },c:cafe.id,body,r,codes,vi:false,notice:()=>{}});
+    },
     onCommand:async(a,b)=>{window.reorder={a,b};return true},
     onCloseWithoutPrint:async body=>{window.noPrint=body;return true}});
    window.fixture=snapshot;window.renderFixture=render;render();
@@ -57,6 +66,7 @@ applyPalette()}`});
   const reorder=await page.evaluate(()=>window.reorder);
   assert.equal(reorder.a,'order_create');assert.equal(reorder.b.reorder_bill,'bill');assert.equal(reorder.b.items.length,1);assert.deepEqual(reorder.b.items[0],{id:'new-dish',quantity:2,note:'Без лука'});
   assert(await page.isHidden('#flow-sheet'));
+
   assert.equal(await page.locator('.bill-close-without-print').count(),0);
   await click('[data-a=bill]');
   await click('#split-start');
@@ -79,7 +89,12 @@ applyPalette()}`});
   await page.waitForFunction(()=>window.printed);
   const labels=width===1280?[]:width===320?['Thanh toán']:['Thanh toán','Tiền tip cho nhân viên'];
   assert.deepEqual(await page.evaluate(()=>window.printed),[labels,labels]);
+  const route=await page.evaluate(()=>window.receiptRequest);
+  assert.equal(route.direct,false);
+  assert.deepEqual(route.b,body);
+  assert.equal(route.codes.length,labels.length);
   assert(await page.isHidden('#flow-sheet'));
+
   await page.evaluate(()=>{window.fixture.me.role='owner';window.fixture.me.can_review_bills=true;window.renderFixture();window.printed=null});
   await click('[data-wt=all]');
   await page.once('dialog',dialog=>dialog.dismiss());

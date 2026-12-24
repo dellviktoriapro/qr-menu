@@ -1,7 +1,15 @@
 /* Native preparation build. Never report a print/push success without transport. */
 (()=>{
  'use strict';
- window.restaurantNative={version:'0.1.0',printing:false,push:false};
+ const bridge=window.Capacitor;
+ const printing=!!bridge?.isPluginAvailable?.('CafePrinter');
+ window.restaurantNative={
+  version:'0.2.0',printing,push:false,
+  sendReceipt(job){
+   if(!printing)throw Error('PRINT_PLUGIN_MISSING');
+   return bridge.nativePromise('CafePrinter','send',job);
+  }
+ };
  window.orderPush={
   render(host){
    const section=document.createElement('section');
@@ -12,6 +20,6 @@
   async disableAll(){},
   async initialize(){throw Error('NATIVE_PUSH_NOT_CONFIGURED')}
  };
- // This is a test build only: receipt issuance must not masquerade as printing.
- window.print=()=>{window.alert('Принтер ещё не подключён. Чек не напечатан.');};
+ // The embedded WebView has no system print dialog.
+ window.print=()=>{throw Error('NATIVE_PRINTER_UNAVAILABLE')};
 })();
