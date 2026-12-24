@@ -55,7 +55,7 @@ def build():
  chunks=[__import__('re').sub(r'--tc:var\(--t(\$\{[^}]+\})\)',r'--tc:var(--t\1);--tc-ink:var(--t\1-ink)',x) for x in chunks]
  chunks=[x.replace('if(o.status==="served"&&bOpen)actions=', 'if(o.status==="served"&&bOpen)actions=')
           .replace('<button class="btn ghost sm" type="button" data-a="more" data-id="${o.id}">+ ${esc(t("addMore"))}</button><button class="btn sm"', '<button class="btn sm"')
-          .replace('  const lateAttr=o.status==="new"?', '  if(bOpen&&o.status!=="new")actions=`<button class="btn ghost sm" type="button" data-a="more" data-id="${o.id}">${ST.lang==="ru"?"Дозаказ":"Gọi thêm"}</button>`+actions;\n  const lateAttr=o.status==="new"?') for x in chunks]
+          .replace('  const lateAttr=o.status==="new"?', '  if(bOpen&&o.status!=="new")actions=`<button class="btn ghost sm" type="button" data-a="more" data-id="${o.id}">${ST.lang==="ru"?"Дозаказ":"Gọi thêm"}</button>`+actions;\n  if(options.singleTapPrint && bOpen && o.status!=="new" && features.split!==false && billOrders(o.bill).reduce((n,a)=>n+a.items.reduce((k,i)=>k+i.qty,0),0)>1)actions+=`<button type="button" class="btn ghost sm" data-split-bill="${o.bill}">${ST.lang==="ru"?"Разделить счёт":"Tách hóa đơn"}</button>`;\n  const lateAttr=o.status==="new"?') for x in chunks]
  chunks=[x.replace('${esc(t("table"))}</small><b>${esc(o.table)}','${String(o.table).startsWith("№")?"Online":esc(t("table"))}</small><b>${esc(o.table)}') for x in chunks]
  layout=json.loads((HERE.parent/'sunsea/table-layout.json').read_text(encoding='utf-8'))
  return r'''// Generated from the original ops/tpl.html. Do not edit generated UI.
@@ -183,7 +183,22 @@ const printReceipt=async(id,checks)=>{
 };
 '''+(HERE/'bill-split.js').read_text(encoding='utf8')+r'''
 const showBillPreview=previewBill;
-el.querySelectorAll('.oc [data-a="bill"]').forEach(button=>button.onclick=()=>showBillPreview(button.dataset.id));
+el.querySelectorAll('.oc [data-a="kitchen"]').forEach(b=>b.textContent=ST.lang==='ru'?'Принять':'Nhận đơn');
+el.querySelectorAll('.oc [data-a="bill"]').forEach(button=>button.onclick=async()=>{
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  showBillPreview(button.dataset.id);
+  if(options.singleTapPrint)await $('sheetIn').querySelector('#issue-bill-ok').onclick();
+ }finally{if(button.isConnected)button.disabled=false}
+});
+el.querySelectorAll('[data-split-bill]').forEach(button=>button.onclick=()=>{
+ const bill=ST.bills[button.dataset.splitBill];
+ if(bill && !bill.closed){
+  $('sheet').hidden=false;
+  splitEditor(bill,billOrders(bill.id),null);
+ }
+});
 // Closing without printing is a distinct, owner/admin-only server operation.
 async function closeWithoutPrint(button,id) {
  const bill=ST.bills[id],ru=ST.lang==='ru';

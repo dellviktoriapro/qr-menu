@@ -125,8 +125,9 @@ declare result text;
 begin
  perform rp_private.require_member(c);
  select case when j.state='leased' and j.lease_until<now() then 'uncertain' else j.state end into result
- from rp_private.lan_print_jobs j join rp_private.receipts rec on rec.cafe_id=j.cafe_id and rec.request_id=j.request_id
- where j.cafe_id=c and j.id=i and j.purpose='receipt' and rec.actor_id=auth.uid() and rec.action='bill_issue';
+ from rp_private.lan_print_jobs j left join rp_private.receipts rec on rec.cafe_id=j.cafe_id and rec.request_id=j.request_id
+ where j.cafe_id=c and j.id=i and ((j.purpose='receipt' and rec.actor_id=auth.uid() and rec.action='bill_issue')
+    or (j.purpose='kitchen' and j.device_actor=auth.uid()));
  if result is null then raise exception 'JOB_NOT_FOUND';end if;
  return result;
 end $$;
@@ -135,4 +136,78 @@ revoke all on function public.rp_core_poll(text),public.rp_issue_and_print(uuid,
 grant execute on function public.rp_core_poll(text) to anon;
 grant execute on function public.rp_issue_and_print(uuid,uuid,jsonb,boolean,jsonb),
  public.rp_device_print_ack(uuid,uuid,uuid,text),public.rp_print_status(uuid,uuid) to authenticated;
+create or replace function rp_private.lan_enqueue_kitchen() returns trigger language plpgsql security definer set search_path='' as $$
+declare o public.rp_orders;payload jsonb;
+begin
+ if exists(select from rp_private.lan_print_jobs where cafe_id=new.cafe_id and request_id=new.id and purpose='kitchen')
+    or not exists(select from rp_private.print_bridges where cafe_id=new.cafe_id) then return null;end if;
+ select * into o from public.rp_orders where cafe_id=new.cafe_id and id=new.id;
+ if o.sent_at is null or o.status not in ('cooking','ready','served') or not exists(select 1 from rp_private.lan_printers where cafe_id=o.cafe_id and purpose='kitchen' and enabled) then return null;end if;
+ select jsonb_build_object('title','КУХНЯ / BEP','order_number',o.number,'table',coalesce(t.label,'Online'),'comment',o.comment,'wishes',o.wishes,'items',coalesce((select jsonb_agg(jsonb_build_object('name',i.name_snapshot,'qty',i.quantity,'note',i.note,'key',mi.external_key) order by i.id) from public.rp_order_items i left join public.rp_menu_items mi on mi.cafe_id=i.cafe_id and mi.id=i.menu_item_id where i.cafe_id=o.cafe_id and i.order_id=o.id and i.station='kitchen' and i.cancelled_at is null),'[]')) into payload from public.rp_bills b left join public.rp_tables t on t.cafe_id=b.cafe_id and t.id=b.table_id where b.cafe_id=o.cafe_id and b.id=o.bill_id;
+ if jsonb_array_length(payload->'items')=0 then return null;end if;
+ insert into rp_private.lan_print_jobs(cafe_id,request_id,purpose,order_id,payload) values(o.cafe_id,o.id,'kitchen',o.id,payload) on conflict(cafe_id,request_id,purpose) do nothing;
+ return null;
+end $$;
+-- One action, one transaction. The normal staff functions retain assignment,
+-- table, guest-edit and idempotency checks. Each new round has its own order ID.
+create function public.rp_accept_and_print(c uuid,r uuid,a text,b jsonb,direct boolean)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+ member public.rp_memberships;
+ o public.rp_orders;
+ route rp_private.lan_printers;
+ job rp_private.lan_print_jobs;
+ payload jsonb;
+ answer jsonb;
+ tasks jsonb:='[]';
+ ids jsonb;
+ oid uuid;
+ duplicate boolean;
+begin
+ perform 1 from public.rp_cafes where id=c for update;
+ member:=rp_private.require_member(c);
+ if member.role not in ('owner','manager','waiter') then raise exception 'ROLE_DENIED' using errcode='42501';end if;
+ if direct is null or r is null or a is null or a not in ('prepare_incoming','send','order_create','order_edit')
+    or (a in ('order_create','order_edit') and b->'send' is distinct from 'true'::jsonb)
+ then raise exception 'INVALID_PRINT_COMMAND';end if;
+ select exists(select from rp_private.receipts where cafe_id=c and request_id=r) into duplicate;
+ if a='prepare_incoming' then
+   answer:=public.rp_prepare_incoming(c,r,b);
+   ids:=answer->'order_ids';
+ else
+   answer:=public.rp_operational_command(c,r,a,b);
+   ids:=jsonb_build_array(answer->>'order_id');
+ end if;
+ if jsonb_typeof(ids) is distinct from 'array' or jsonb_array_length(ids)=0 then raise exception 'MISSING_ORDER';end if;
+ select * into route from rp_private.lan_printers where cafe_id=c and purpose='kitchen' and enabled for share;
+ if not found then return answer||jsonb_build_object('print_jobs',tasks);end if;
+ if not rp_private.lan_host(route.host) or (direct and route.port<1024) then raise exception 'INVALID_LAN_TARGET';end if;
+ for oid in select distinct value::uuid from jsonb_array_elements_text(ids) loop
+   select * into strict o from public.rp_orders where cafe_id=c and id=oid;
+   if member.role='waiter' and o.waiter_id is distinct from auth.uid() then raise exception 'ORDER_NOT_ASSIGNED' using errcode='42501';end if;
+   select * into job from rp_private.lan_print_jobs where cafe_id=c and request_id=oid and purpose='kitchen';
+   if found then
+     if job.is_test or job.order_id is distinct from oid then raise exception 'REQUEST_ID_REUSED';end if;
+     tasks:=tasks||jsonb_build_array(jsonb_build_object('mode','existing','job_id',job.id,'state',
+       case when job.state='leased' and job.lease_until<clock_timestamp() then 'uncertain' else job.state end));
+     continue;
+   end if;
+   if duplicate or o.status not in ('cooking','ready') then continue;end if;
+   select jsonb_build_object('title','BẾP','order_number',o.number,'table',coalesce(t.label,'Online'),'comment',o.comment,'wishes',o.wishes,'items',coalesce((select jsonb_agg(jsonb_build_object('name',i.name_snapshot,'qty',i.quantity,'note',i.note,'key',mi.external_key) order by i.id) from public.rp_order_items i left join public.rp_menu_items mi on mi.cafe_id=i.cafe_id and mi.id=i.menu_item_id where i.cafe_id=o.cafe_id and i.order_id=o.id and i.station='kitchen' and i.cancelled_at is null),'[]')) into payload from public.rp_bills b left join public.rp_tables t on t.cafe_id=b.cafe_id and t.id=b.table_id where b.cafe_id=o.cafe_id and b.id=o.bill_id;
+   if coalesce(jsonb_array_length(payload->'items'),0)=0 then continue;end if;
+   if not direct and not exists(select from rp_private.print_bridges where cafe_id=c and core_seen>clock_timestamp()-interval '45 seconds')
+     then raise exception 'BRIDGE_OFFLINE';end if;
+   -- The deferred kitchen trigger uses this same unique key and ON CONFLICT.
+   insert into rp_private.lan_print_jobs(cafe_id,request_id,purpose,order_id,payload,state,lease,lease_until,device_actor)
+    values(c,oid,'kitchen',oid,payload,case when direct then 'leased' else 'pending' end,
+      case when direct then gen_random_uuid() end,case when direct then clock_timestamp()+interval '2 minutes' end,
+      auth.uid()) returning * into job;
+   tasks:=tasks||jsonb_build_array(jsonb_build_object('mode',case when direct then 'device' else 'bridge' end,
+     'job_id',job.id,'state',job.state)||case when direct then jsonb_build_object('lease',job.lease,
+       'payload',payload,'printer',to_jsonb(route)-'cafe_id') else '{}'::jsonb end);
+ end loop;
+ return answer||jsonb_build_object('print_jobs',tasks);
+end $$;
+revoke all on function public.rp_accept_and_print(uuid,uuid,text,jsonb,boolean) from public,anon,authenticated;
+grant execute on function public.rp_accept_and_print(uuid,uuid,text,jsonb,boolean) to authenticated;
 commit;

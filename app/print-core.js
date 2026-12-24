@@ -33,8 +33,8 @@ window.receiptPrinter=(()=>{
    return ['sent','failed','uncertain'].includes(out?.state)?out.state:'uncertain';
   }finally{images.forEach(({image})=>image.close?.())}
  }
- async function test(printer){
-  return send({printer,purpose:'receipt',is_test:true,payload:{destination:'QUẦY THU NGÂN',
+ async function test(printer,purpose='receipt'){
+  return send({printer,purpose,is_test:true,payload:{destination:purpose==='kitchen'?'BẾP':'QUẦY THU NGÂN',
    lines:['TEST','KIỂM TRA MÁY IN','Tiếng Việt · ă â đ ê ô ơ ư · ạ ề ỗ ứ','Проверка связи. Ничего готовить не нужно.']}});
  }
  async function issue({rpc,c,body,r,codes,vi,notice}){
@@ -50,6 +50,33 @@ window.receiptPrinter=(()=>{
    return 'browser';
   }
   if(job?.mode==='browser'&&!direct)return 'browser';
+  return deliver(job,{rpc,c,vi,notice},false);
+ }
+
+ async function accept({rpc,c,r,a,b,vi,notice}){
+  const direct=device();
+  if(window.restaurantNative && !direct)throw Error('NATIVE_DRIVER_MISSING');
+  let answer;
+  try{
+   answer=await rpc('rp_accept_and_print',{c,r,a,b,direct});
+  }catch(e){
+   if(e.code!=='PGRST202'||direct)throw e;
+   return a==='prepare_incoming'?rpc('rp_prepare_incoming',{c,r,b}):rpc('rp_operational_command',{c,r,a,b});
+  }
+  if(!Array.isArray(answer?.print_jobs))throw Error('INVALID_PRINT_RESPONSE');
+  // Each round belongs to this acceptance only. Write in order on one socket
+  // at a time. Do not let the last successful round hide an earlier failure.
+  const alerts=[];
+  for(const job of answer.print_jobs){
+   await deliver(job,{rpc,c,vi,notice:(message,bad)=>alerts.push({message,bad})},true);
+  }
+  const alert=alerts.find(entry=>entry.bad)||alerts.at(-1);
+  if(alert)notice(alert.message,alert.bad);
+  return answer;
+ }
+
+ async function deliver(job,{rpc,c,vi,notice},kitchen){
+  const direct=device();
   if(!job?.job_id||!['device','bridge','existing'].includes(job.mode))throw Error('INVALID_PRINT_RESPONSE');
   let state=job.state;
   if(job.mode==='device'){
@@ -60,13 +87,21 @@ window.receiptPrinter=(()=>{
     catch{state='uncertain'}
    }
   }else if(job.mode==='bridge'){
-   notice(vi?'Đã đưa vào hàng đợi in':'Чек в очереди печати');
+   if(!kitchen)notice(vi?'Đã đưa vào hàng đợi in':'Чек в очереди печати');
    for(let i=0;i<6 && ['pending','leased'].includes(state);i++){
     await new Promise(resolve=>setTimeout(resolve,950));
     try{state=await rpc('rp_print_status',{c,i:job.job_id})}catch{break}
    }
   }
-  const value=labels[state]||labels.uncertain;
+  const kitchenLabels={
+   sent:['Заказ передан на принтер кухни','Đã gửi phiếu đến máy in bếp'],
+   failed:['Заказ принят. Печать не удалась. Передайте блюда на кухню вручную.','Đã nhận đơn. In lỗi. Báo bếp trực tiếp.'],
+   uncertain:['Заказ принят. Проверьте бумагу на кухне. Автоповтора нет.','Đã nhận đơn. Kiểm tra phiếu bếp. Không tự động in lại.'],
+   pending:['Заказ принят. Лист кухни в очереди','Đã nhận đơn. Phiếu bếp đang chờ in'],
+   leased:['Заказ принят. Проверьте передачу на кухню.','Đã nhận đơn. Kiểm tra máy in bếp.']
+  };
+  const messages=kitchen?kitchenLabels:labels;
+  const value=messages[state]||messages.uncertain;
   notice(value[vi?1:0],state!=='sent');
   return job.mode;
  }
@@ -80,5 +115,5 @@ window.receiptPrinter=(()=>{
   if(/BILL_NOT_OPEN|VERSION_CONFLICT|SPLIT_MISMATCH|ROLE_DENIED|BILL_NOT_ASSIGNED/.test(msg))return vi?'Kiểm tra quyền và tải lại hóa đơn.':'Обновите заказ и проверьте состав счёта и права доступа.';
   return vi?'Chưa xác nhận. Thử lại với cùng mã yêu cầu.':'Сервер не подтвердил результат. Повторите этой же кнопкой. Номер запроса сохранён.';
  }
- return {issue,device,test,problem};
+ return {issue,accept,device,test,problem};
 })();

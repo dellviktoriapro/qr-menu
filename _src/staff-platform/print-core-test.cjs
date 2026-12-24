@@ -63,5 +63,24 @@ const print=async(response,options={})=>printer.issue({
  assert.equal(alerts.at(-1)[1],true);
  assert(!calls.some(([name])=>name==='rp_bill_issue'));
  await assert.rejects(print({mode:'browser'}),/INVALID_PRINT_RESPONSE/);
+ const firstTicket={...job,purpose:'kitchen',payload:{title:'BẾP',items:[{name:{vi:'Cá',ru:'Рыба'},qty:1,note:'Không cay'}]}};
+ const kitchenCalls=[];
+ context.window.restaurantNative.sendReceipt=async packet=>{sends.push(packet);return {state:'sent'}};
+ const kitchen=async jobs=>printer.accept({c:'c',r:'accept',b:{submission_id:'guest'},a:'prepare_incoming',
+  notice:(message,bad)=>alerts.push([message,bad]),rpc:async(name,args)=>{
+   kitchenCalls.push([name,args]);
+   if(name==='rp_accept_and_print')return {order_ids:['1'],print_jobs:jobs};
+   if(name!=='rp_device_print_ack')throw Error('WRONG_ROUTE');
+  }});
+ const before=sends.length;
+ await kitchen([firstTicket]);
+ assert.equal(kitchenCalls[0][1].direct,true);
+ assert.equal(kitchenCalls[1][1].s,'sent');
+ assert.match(alerts.at(-1)[0],/кухни/);
+ assert.equal(sends.length,before+1);
+ assert(!renderer.lines(firstTicket).join(' ').includes('Рыба'));
+ await kitchen([{...firstTicket,mode:'existing',state:'sent'}]);
+ await kitchen([]);
+ assert.equal(sends.length,before+1);
  console.log('PASS shared raster, split cuts, QR, one route, direct, web, bridge, lost ACK and no silent fallback');
 })().catch(e=>{console.error(e);process.exitCode=1});

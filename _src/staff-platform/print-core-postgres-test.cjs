@@ -9,6 +9,15 @@ let fixtures=fs.readFileSync('_src/staff-platform/owner-report-test.sql','utf8')
   create table rp_private.cafe_settings(cafe_id uuid primary key,payment_path text);
   create table rp_private.member_profiles(cafe_id uuid,user_id uuid,tip_path text,deleted_at timestamptz);
   alter table public.rp_bills alter column table_id drop not null;`);
+ // Isolate the transport from the unchanged guest assembler and expose the
+ // real staff command under its public operational wrapper.
+ await db.exec(`create function public.rp_operational_command(c uuid,r uuid,a text,b jsonb) returns jsonb
+  language sql as $$select public.rp_command(c,r,a,b)$$;
+ create function public.rp_prepare_incoming(c uuid,r uuid,b jsonb) returns jsonb
+  language plpgsql as $$begin
+    update public.rp_orders set status='cooking',sent_at=now() where cafe_id=c and id=(b->>'order')::uuid;
+    return jsonb_build_object('order_ids',jsonb_build_array(b->>'order'));
+  end$$;`);
  await sql('20261224000100_core_print');
  const row=async(q,params=[]) => (await db.query(q,params)).rows[0];
  const bill='40000000-0000-4000-8000-000000000011';
@@ -88,6 +97,43 @@ let fixtures=fs.readFileSync('_src/staff-platform/owner-report-test.sql','utf8')
  await db.query('update rp_private.lan_printers set enabled=false');
  await assert.rejects(issue(crypto.randomUUID(),body,true),/ENABLE_RECEIPT_PRINTER/);
  assert.equal((await row("select count(*)::int n from rp_private.lan_print_jobs")).n,2);
+ await db.query("update rp_private.lan_printers set enabled=true where purpose='kitchen'");
+ const order=(await row("select id from public.rp_orders where cafe_id=$1 limit 1",[c])).id;
+ await db.query("update public.rp_orders set status='accepted' where id=$1",[order]);
+ await db.query("insert into public.rp_order_items(cafe_id,order_id,name_snapshot,station,quantity,unit_price_minor) values($1,$2,'{}','bar',1,88888)",[c,order]);
+ const ticketRequest=crypto.randomUUID();
+ const accept=async (direct=true)=> (await row("select public.rp_accept_and_print($1,$2,'prepare_incoming',$3,$4) result",[c,ticketRequest,{order},direct])).result;
+ const ticket=(await accept()).print_jobs[0];
+ assert.equal(ticket.mode,'device');
+ assert.equal(ticket.printer.host,'192.168.1.200');
+ assert.equal(ticket.payload.items.length,1);
+ assert.equal(ticket.payload.items[0].qty,2);
+ assert(!('price' in ticket.payload.items[0]));
+ assert.equal(ticket.payload.table,'Online');
+ assert.equal((await accept()).print_jobs[0].mode,'existing');
+ assert.deepEqual(await poll(token),[]);
+ assert.equal((await row("select count(*)::int n from rp_private.lan_print_jobs where purpose='kitchen'")).n,1);
+ await db.query("select public.rp_device_print_ack($1,$2,$3,'sent')",[c,ticket.job_id,ticket.lease]);
+ assert.equal(await status(ticket),'sent');
+ assert.equal((await row("select status from public.rp_bills where id=$1",[bill])).status,'open');
+ // A new manually entered round has a separate order id. The same waiter
+ // button takes the normal command path and keeps the bill open.
+ const second=crypto.randomUUID();
+ await db.query("insert into public.rp_orders(id,cafe_id,bill_id,check_id,waiter_id,waiter_name_snapshot,status,request_id,number) select $1,cafe_id,bill_id,check_id,waiter_id,waiter_name_snapshot,'accepted',gen_random_uuid(),2 from public.rp_orders where id=$2",[second,order]);
+ await db.query("insert into public.rp_order_items(cafe_id,order_id,name_snapshot,station,quantity,unit_price_minor) values($1,$2,'{}','kitchen',3,22222)",[c,second]);
+ const nextRequest=crypto.randomUUID();
+ const more=async()=> (await row("select public.rp_accept_and_print($1,$2,'send',$3,true) result",[c,nextRequest,{order_id:second,version:0}])).result;
+ const extra=(await more()).print_jobs;
+ assert.equal(extra.length,1);
+ assert.equal(extra[0].payload.items.length,1);
+ assert.equal(extra[0].payload.items[0].qty,3);
+ assert.equal((await more()).print_jobs[0].mode,'existing');
+ assert.equal((await row("select status from public.rp_orders where id=$1",[second])).status,'cooking');
+ assert.equal((await row("select status from public.rp_bills where id=$1",[bill])).status,'open');
+ await db.query("update public.rp_order_items set station='bar' where order_id=$1",[order]);
+ await db.query("delete from rp_private.lan_print_jobs where purpose='kitchen'");
+ assert.deepEqual((await accept()).print_jobs,[]);
+ assert.deepEqual(await poll(token),[]);
  console.log('PASS atomic issue, single lease, split, online, tenant permissions, replay and rollback');
  } finally { await db.close() }
 })().catch(e=>{console.error(e.stack,e.where);process.exitCode=1});

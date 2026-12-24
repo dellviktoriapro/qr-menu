@@ -95,6 +95,32 @@ applyPalette()}`});
   assert.equal(route.codes.length,labels.length);
   assert(await page.isHidden('#flow-sheet'));
 
+  await page.evaluate(()=>{
+   const root=document.querySelector('#op-content');
+   const profile=window.fixture;
+   const cafe=profile.cafe;
+   window.taps=0;
+   window.routeMarks=[];
+   window.singleTap=()=>staffFlow.render(root,{snapshot:profile,cafe,screen:'orders',lang:'ru',incoming:[],services:[],
+    singleTapPrint:true,onRender:()=>{},onIssueBill:async body=>{
+     window.taps++;
+     window.lastBill=body;
+     return 'device';
+    }});
+   window.singleTap();
+  });
+  await click('[data-wt=all]');
+  const issueButton=page.locator('[data-a=bill]').first();
+  assert.equal(await issueButton.textContent(),'Выставить счёт');
+  await issueButton.click();
+  await page.waitForFunction(()=>window.taps===1);
+  assert.equal(await page.evaluate(()=>window.lastBill.bill_id),'bill');
+  assert(await page.isHidden('#flow-sheet'));
+  await click('[data-split-bill]');
+  assert(await page.locator('[data-group]').first().isVisible());
+  assert.equal(await page.evaluate(()=>window.taps),1);
+  await click('[data-back]');
+  await click('#issue-bill-cancel');
   await page.evaluate(()=>{window.fixture.me.role='owner';window.fixture.me.can_review_bills=true;window.renderFixture();window.printed=null});
   await click('[data-wt=all]');
   await page.once('dialog',dialog=>dialog.dismiss());

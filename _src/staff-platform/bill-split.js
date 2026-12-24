@@ -84,7 +84,7 @@ function previewBill(id, checks) {
     <div class="bill-issue-actions">
       <button type="button" class="btn ghost" id="split-start">${checks?(ru?'✎ Изменить чеки':'✎ Sửa phiếu'):(ru?'Разделить счёт':'Tách hóa đơn')}</button>
       ${checks?'<button class="btn ghost" id="split-reset">'+(ru?'Один чек':'Một phiếu')+'</button>':''}
-      <button type="button" id="issue-bill-ok">${checks?(ru?'Распечатать чеки':'In các phiếu'):(ru?'Распечатать чек':'In hóa đơn')}</button>
+      <button type="button" id="issue-bill-ok">${checks?(ru?'Выставить счета':'In các phiếu'):(ru?'Выставить счёт':'Tính tiền')}</button>
       <button type="button" id="issue-bill-cancel">${ru?'Отменить':'Hủy'}</button>
     </div>`;
   $('sheet').hidden = false;
@@ -98,9 +98,12 @@ function previewBill(id, checks) {
   if (checks) panel.querySelector('#split-reset').onclick = () => showBillPreview(id);
   panel.querySelector('#issue-bill-cancel').onclick = closeEditor;
   panel.querySelector('#issue-bill-ok').onclick = async function() {
+    if(this.disabled)return;
     const buttons = panel.querySelectorAll('button');
     buttons.forEach(b=>b.disabled=true);
     const r = this.dataset.request ||= crypto.randomUUID();
+    const normalLabel=this.textContent;
+    this.textContent=ru?'Отправляем…':'Đang gửi…';
     try {
       const body = {bill_id:id,version:bill.version};
       if (checks) body.split_checks = checks;
@@ -115,6 +118,6 @@ function previewBill(id, checks) {
       const error=panel.querySelector('#issue-error');
       error.textContent=globalThis.receiptPrinter?.problem(e,!ru) || (ru?'Проверьте заказ и соединение.':'Vui lòng kiểm tra kết nối.');
       error.hidden=false;
-    } finally { buttons.forEach(b=>b.disabled=false); }
+    } finally { this.textContent=normalLabel; buttons.forEach(b=>b.disabled=false); }
   };
 }

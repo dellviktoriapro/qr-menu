@@ -4,9 +4,9 @@ const title=n=>typeof n==='string'?n:n?.vi||n?.ru||n?.en||'—';
 function lines(job){
  const p=job.payload;if(job.is_test)return ['ТЕСТ ПЕЧАТИ — НЕ ЗАКАЗ',p.destination||'',...p.lines.slice(1),'TEST PRINT — NOT AN ORDER'];
  if(job.purpose==='receipt')return guestReceipt(p);
- const result=[p.title,p.cafe||'',`Стол / Ban: ${p.table||'—'}`];if(p.order_number)result.push(`Заказ / Order: ${p.order_number}`);
- if(p.comment)result.push(p.comment);if(p.wishes?.length){const tags={kid:'С ребёнком / Co tre em',together:'Подать вместе / Cung luc',drinksfirst:'Сначала напитки / Do uong truoc',nospicy:'Не остро / Khong cay',spicy:'Остро / Cay'};result.push(p.wishes.map(x=>tags[x]||x).join('; '));}
- for(const i of p.items||[]){const key=String(i.key||'').split('|').slice(1).join('|'),num=numbers[key],name=title(i.name);result.push(`${i.qty} x ${num&&!name.startsWith('№ ')?'№ '+num+' · ':''}${name}`);if(i.name?.ru&&i.name?.ru!==name)result.push(i.name.ru);if(i.note)result.push('  '+i.note);}
+ const result=[p.title,p.cafe||'',p.table?'Bàn '+p.table:'Đơn trực tuyến'];if(p.order_number)result.push(`Đơn số ${p.order_number}`);
+ if(p.comment)result.push(p.comment);if(p.wishes?.length){const tags={kid:'Có trẻ em',together:'Phục vụ cùng lúc',drinksfirst:'Đồ uống trước',nospicy:'Không cay',spicy:'Cay'};result.push(p.wishes.map(x=>tags[x]||x).join('; '));}
+ for(const i of p.items||[]){const key=String(i.key||'').split('|').slice(1).join('|'),num=numbers[key],name=title(i.name);result.push(`${i.qty} x ${num&&!name.startsWith('№ ')?'№ '+num+' · ':''}${name}`);if(i.note)result.push('  '+i.note);}
  return result.filter(Boolean);
 }
 function guestReceipt(payload) {

@@ -97,6 +97,7 @@ function oCard(o,mode){const l=ST.lang;const mineO=o.waiter===ST.me||['owner','m
   if(o.status==="served"&&bOpen)actions=`<button class="btn sm" type="button" data-a="bill" data-id="${o.bill}">${ST.lang==="ru"?"Выставить счёт":"Tính tiền"}</button>`;
   if(["accepted","cooking","ready"].includes(o.status)&&bOpen)actions=`<button class="btn sm bill-action" type="button" data-a="bill" data-id="${o.bill}">${ST.lang==="ru"?"Выставить счёт":"Tính tiền"}</button>`+actions;
   if(bOpen&&o.status!=="new")actions=`<button class="btn ghost sm" type="button" data-a="more" data-id="${o.id}">${ST.lang==="ru"?"Дозаказ":"Gọi thêm"}</button>`+actions;
+  if(options.singleTapPrint && bOpen && o.status!=="new" && features.split!==false && billOrders(o.bill).reduce((n,a)=>n+a.items.reduce((k,i)=>k+i.qty,0),0)>1)actions+=`<button type="button" class="btn ghost sm" data-split-bill="${o.bill}">${ST.lang==="ru"?"Разделить счёт":"Tách hóa đơn"}</button>`;
   const lateAttr=o.status==="new"?`data-late="${o.createdAt}"`:"";
   const timeRef=(o.status==="new"?o.createdAt:o.status==="accepted"?o.acceptedAt:o.status==="cooking"?o.sentAt:o.status==="ready"?o.readyAt:o.servedAt)||o.createdAt;
   const bOpen2=o.bill&&ST.bills[o.bill]&&!ST.bills[o.bill].closed;const B=o.bill&&ST.bills[o.bill];
@@ -500,7 +501,7 @@ function previewBill(id, checks) {
     <div class="bill-issue-actions">
       <button type="button" class="btn ghost" id="split-start">${checks?(ru?'✎ Изменить чеки':'✎ Sửa phiếu'):(ru?'Разделить счёт':'Tách hóa đơn')}</button>
       ${checks?'<button class="btn ghost" id="split-reset">'+(ru?'Один чек':'Một phiếu')+'</button>':''}
-      <button type="button" id="issue-bill-ok">${checks?(ru?'Распечатать чеки':'In các phiếu'):(ru?'Распечатать чек':'In hóa đơn')}</button>
+      <button type="button" id="issue-bill-ok">${checks?(ru?'Выставить счета':'In các phiếu'):(ru?'Выставить счёт':'Tính tiền')}</button>
       <button type="button" id="issue-bill-cancel">${ru?'Отменить':'Hủy'}</button>
     </div>`;
   $('sheet').hidden = false;
@@ -514,9 +515,12 @@ function previewBill(id, checks) {
   if (checks) panel.querySelector('#split-reset').onclick = () => showBillPreview(id);
   panel.querySelector('#issue-bill-cancel').onclick = closeEditor;
   panel.querySelector('#issue-bill-ok').onclick = async function() {
+    if(this.disabled)return;
     const buttons = panel.querySelectorAll('button');
     buttons.forEach(b=>b.disabled=true);
     const r = this.dataset.request ||= crypto.randomUUID();
+    const normalLabel=this.textContent;
+    this.textContent=ru?'Отправляем…':'Đang gửi…';
     try {
       const body = {bill_id:id,version:bill.version};
       if (checks) body.split_checks = checks;
@@ -531,12 +535,27 @@ function previewBill(id, checks) {
       const error=panel.querySelector('#issue-error');
       error.textContent=globalThis.receiptPrinter?.problem(e,!ru) || (ru?'Проверьте заказ и соединение.':'Vui lòng kiểm tra kết nối.');
       error.hidden=false;
-    } finally { buttons.forEach(b=>b.disabled=false); }
+    } finally { this.textContent=normalLabel; buttons.forEach(b=>b.disabled=false); }
   };
 }
 
 const showBillPreview=previewBill;
-el.querySelectorAll('.oc [data-a="bill"]').forEach(button=>button.onclick=()=>showBillPreview(button.dataset.id));
+el.querySelectorAll('.oc [data-a="kitchen"]').forEach(b=>b.textContent=ST.lang==='ru'?'Принять':'Nhận đơn');
+el.querySelectorAll('.oc [data-a="bill"]').forEach(button=>button.onclick=async()=>{
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  showBillPreview(button.dataset.id);
+  if(options.singleTapPrint)await $('sheetIn').querySelector('#issue-bill-ok').onclick();
+ }finally{if(button.isConnected)button.disabled=false}
+});
+el.querySelectorAll('[data-split-bill]').forEach(button=>button.onclick=()=>{
+ const bill=ST.bills[button.dataset.splitBill];
+ if(bill && !bill.closed){
+  $('sheet').hidden=false;
+  splitEditor(bill,billOrders(bill.id),null);
+ }
+});
 // Closing without printing is a distinct, owner/admin-only server operation.
 async function closeWithoutPrint(button,id) {
  const bill=ST.bills[id],ru=ST.lang==='ru';
